@@ -1,0 +1,106 @@
+import { UserPlus } from 'lucide-react';
+import { useRef, useState } from 'react';
+import type { Incident, UserSummary } from '@/api/schemas';
+import { useAnnounce } from '@/components/announcer';
+import { Button } from '@/components/ui/button';
+import { Spinner } from '@/components/ui/feedback';
+import { Label, Select } from '@/components/ui/form-controls';
+import { useUsers } from '@/features/reference-data/queries';
+import { CURRENT_USER } from '@/lib/session';
+import { useAssignIncident } from '../api/mutations';
+
+/**
+ * Picking a person doesn't save on its own: on some platforms the arrow keys
+ * change a select's value immediately, so an explicit Save button keeps
+ * keyboard users from reassigning by accident.
+ */
+export function AssigneeControl({ incident }: { incident: Incident }) {
+  const users = useUsers();
+  const assign = useAssignIncident(incident.id);
+  const announce = useAnnounce();
+  const selectRef = useRef<HTMLSelectElement>(null);
+  const selectId = `assignee-${incident.id}`;
+
+  const currentId = incident.assignee?.id ?? '';
+  const [selectedId, setSelectedId] = useState(currentId);
+
+  // Follow changes that come from elsewhere: optimistic updates, rollbacks
+  // and teammates' edits arriving in real time.
+  const [lastCurrentId, setLastCurrentId] = useState(currentId);
+  if (currentId !== lastCurrentId) {
+    setLastCurrentId(currentId);
+    setSelectedId(currentId);
+  }
+
+  const options = users.data ?? (incident.assignee ? [incident.assignee] : []);
+
+  const save = (assignee: UserSummary | null) =>
+    assign.mutate(
+      { assignee },
+      { onSuccess: () => announce(assignee ? `Assigned to ${assignee.name}.` : 'Incident unassigned.') },
+    );
+
+  return (
+    <form
+      className="space-y-2"
+      onSubmit={(event) => {
+        event.preventDefault();
+        // Save is disabled once the change applies; keep focus on the select.
+        selectRef.current?.focus();
+        save(options.find((user) => user.id === selectedId) ?? null);
+      }}
+    >
+      <Label htmlFor={selectId} className="sr-only">
+        Assignee
+      </Label>
+      <div className="flex flex-wrap items-center gap-2">
+        <Select
+          ref={selectRef}
+          id={selectId}
+          value={selectedId}
+          onChange={(event) => setSelectedId(event.target.value)}
+          className="w-full sm:w-64"
+        >
+          <option value="">Unassigned</option>
+          {options.map((user) => (
+            <option key={user.id} value={user.id}>
+              {user.id === CURRENT_USER.id ? `${user.name} (you)` : user.name}
+            </option>
+          ))}
+        </Select>
+        <Button type="submit" size="sm" disabled={selectedId === currentId || assign.isPending}>
+          Save
+        </Button>
+        {currentId !== CURRENT_USER.id && (
+          <Button
+            size="sm"
+            variant="ghost"
+            disabled={assign.isPending}
+            onClick={() => {
+              // This button disappears once assigned; keep focus nearby.
+              selectRef.current?.focus();
+              save(CURRENT_USER);
+            }}
+          >
+            <UserPlus className="size-4" aria-hidden />
+            Assign to me
+          </Button>
+        )}
+        {assign.isPending && (
+          <span className="inline-flex items-center gap-1.5 text-xs text-slate-500">
+            <Spinner className="size-3.5" />
+            Saving
+          </span>
+        )}
+      </div>
+      {users.isError && (
+        <p className="text-xs text-red-700">
+          Couldn&apos;t load the list of people.{' '}
+          <button type="button" className="underline" onClick={() => users.refetch()}>
+            Try again
+          </button>
+        </p>
+      )}
+    </form>
+  );
+}
