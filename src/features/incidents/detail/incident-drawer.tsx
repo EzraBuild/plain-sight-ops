@@ -176,7 +176,8 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 function DateTime({ iso }: { iso: string }) {
   return (
     <time dateTime={iso}>
-      {formatDateTime(iso)} <span className="text-muted-foreground">({formatRelativeTime(iso)})</span>
+      {formatDateTime(iso)}
+      <span className="block text-xs text-muted-foreground">{formatRelativeTime(iso)}</span>
     </time>
   );
 }
