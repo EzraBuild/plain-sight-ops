@@ -4,12 +4,8 @@
  */
 import type { UserSummary } from '@/api/schemas';
 
-/** The simulated signed-in user (authentication is out of scope). */
-export const CURRENT_USER: UserSummary = {
-  id: 'usr-current',
-  name: 'Current User',
-  email: 'current.user@example.com',
-};
+/** The app and the mock server must agree on who is signed in. */
+export { CURRENT_USER } from '@/lib/session';
 
 /** Actor for alert-created incidents; not assignable. */
 export const ALERTING_USER: UserSummary = {
