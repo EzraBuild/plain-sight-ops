@@ -5,7 +5,7 @@
  * forced or random failures), validate input with the shared Zod schemas,
  * delegate to the db, then map the DbResult to an HTTP response.
  */
-import { delay, http, HttpResponse, type JsonBodyType } from 'msw';
+import { delay, http, HttpResponse, sse, type JsonBodyType } from 'msw';
 import type { z } from 'zod';
 import { listIncidentsParamsSchema } from '@/api/list-query';
 import {
@@ -14,9 +14,12 @@ import {
   createIncidentRequestSchema,
   updateStatusRequestSchema,
   type ApiErrorBody,
+  type IncidentEvent,
+  type IncidentEventType,
 } from '@/api/schemas';
 import { CURRENT_USER, TEAM_USERS } from './data/catalog';
 import * as db from './db';
+import { subscribeToEvents } from './events';
 import { runtimeRandom } from './random';
 import {
   readOverrides,
@@ -26,11 +29,13 @@ import {
   type ForcedFailure,
   type RequestOverrides,
 } from './settings';
+import { retainSimulator } from './simulator';
 
 const API = '/api';
 
 /** How long a forced `timeout` hangs before the gateway gives up. */
 const GATEWAY_TIMEOUT_MS = 30_000;
+const SSE_RETRY_MS = 5_000;
 
 type IncidentParams = { incidentId: string };
 
@@ -184,3 +189,26 @@ export const handlers = [
   // static host (which would answer with index.html).
   http.all(`${API}/*`, () => HttpResponse.json(FAILURE_RESPONSES['404'], { status: 404 })),
 ];
+
+/**
+ * GET /api/incidents/events (SSE). Built on demand because msw's `sse()`
+ * requires `EventSource`, which jsdom lacks; the browser registers these
+ * ahead of `handlers` so "events" is never read as an incident id.
+ */
+export function createRealtimeHandlers() {
+  return [
+    sse<Record<IncidentEventType, IncidentEvent>>(`${API}/incidents/events`, ({ client, request }) => {
+      client.send({ retry: SSE_RETRY_MS });
+      const unsubscribe = subscribeToEvents((event) => client.send({ event: event.type, data: event }));
+      const release = retainSimulator();
+      request.signal.addEventListener(
+        'abort',
+        () => {
+          unsubscribe();
+          release();
+        },
+        { once: true },
+      );
+    }),
+  ];
+}
