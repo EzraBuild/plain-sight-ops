@@ -30,7 +30,7 @@ const incidentPath = (id: string, search: string) => ({ pathname: `/incidents/${
 
 function OpenMarker() {
   return (
-    <span className="ml-2 inline-block rounded bg-indigo-600 px-1.5 py-px align-middle text-[10px] font-semibold tracking-wide text-white uppercase">
+    <span className="ml-2 inline-block rounded-sm bg-primary px-1.5 py-px align-middle font-mono text-[10px] font-medium tracking-widest text-primary-foreground uppercase">
       Open
     </span>
   );
@@ -71,13 +71,13 @@ function SortableHeader({
         type="button"
         onClick={() => onSort(field)}
         className={cn(
-          '-mx-1 inline-flex items-center gap-1 rounded px-1 font-semibold hover:text-slate-900',
-          isActive ? 'text-slate-900' : 'text-slate-600',
+          '-mx-1 inline-flex items-center gap-1 rounded-sm px-1 font-medium uppercase hover:text-foreground',
+          isActive ? 'text-foreground' : 'text-muted-foreground',
           focusRing,
         )}
       >
         {children}
-        <Icon className={cn('size-3.5', !isActive && 'text-slate-500')} aria-hidden />
+        <Icon className={cn('size-3.5', !isActive && 'text-muted-foreground')} aria-hidden />
       </button>
     </th>
   );
@@ -103,10 +103,10 @@ const IncidentRow = memo(function IncidentRow({
         if (window.getSelection()?.toString()) return;
         navigate(to);
       }}
-      className={cn('cursor-pointer transition-colors hover:bg-slate-50', isActive && 'bg-indigo-50 hover:bg-indigo-50')}
+      className={cn('cursor-pointer transition-colors hover:bg-muted', isActive && 'bg-muted')}
     >
-      <td className="relative px-3 py-2.5 font-mono text-xs whitespace-nowrap text-slate-600">
-        {isActive && <span className="absolute inset-y-0 left-0 w-1 bg-indigo-600" aria-hidden />}
+      <td className="relative px-3 py-2.5 font-mono text-xs whitespace-nowrap text-muted-foreground">
+        {isActive && <span className="absolute inset-y-0 left-0 w-0.5 bg-foreground" aria-hidden />}
         {incident.id}
       </td>
       <td className="min-w-64 px-3 py-2.5">
@@ -114,12 +114,12 @@ const IncidentRow = memo(function IncidentRow({
           to={to}
           data-incident-id={incident.id}
           aria-current={isActive ? 'true' : undefined}
-          className={cn('rounded-sm font-medium text-slate-900 hover:text-indigo-700 hover:underline', focusRing)}
+          className={cn('rounded-sm font-medium text-foreground underline-offset-4 hover:underline', focusRing)}
         >
           {incident.title}
         </Link>
         {isActive && <OpenMarker />}
-        <p className="mt-0.5 font-mono text-xs text-slate-500 lg:hidden">{incident.service}</p>
+        <p className="mt-0.5 font-mono text-xs text-muted-foreground lg:hidden">{incident.service}</p>
       </td>
       <td className="px-3 py-2.5">
         <SeverityBadge severity={incident.severity} />
@@ -127,13 +127,13 @@ const IncidentRow = memo(function IncidentRow({
       <td className="px-3 py-2.5">
         <StatusBadge status={incident.status} />
       </td>
-      <td className="hidden px-3 py-2.5 font-mono text-xs whitespace-nowrap text-slate-700 lg:table-cell">
+      <td className="hidden px-3 py-2.5 font-mono text-xs whitespace-nowrap text-muted-foreground lg:table-cell">
         {incident.service}
       </td>
-      <td className="max-w-44 px-3 py-2.5 text-slate-800">
+      <td className="max-w-44 px-3 py-2.5 text-foreground">
         <AssigneeName assignee={incident.assignee} />
       </td>
-      <td className="px-3 py-2.5 whitespace-nowrap text-slate-600">
+      <td className="px-3 py-2.5 font-mono text-xs whitespace-nowrap text-muted-foreground">
         <RelativeTime iso={incident.updatedAt} />
       </td>
     </tr>
@@ -143,29 +143,29 @@ const IncidentRow = memo(function IncidentRow({
 export function IncidentTable({ incidents, query, activeId, linkSearch, onSort }: ResultsProps) {
   return (
     <div className="overflow-x-auto">
-      <table className="min-w-full divide-y divide-slate-200 text-sm">
+      <table className="min-w-full divide-y text-sm">
         <caption className="sr-only">
           Incidents sorted by {SORT_FIELD_LABELS[query.sort].toLowerCase()}, {sortOrderLabel(query.sort, query.order)}.
           Use the up and down arrow keys to move between incidents.
         </caption>
-        <thead className="bg-slate-50 text-xs text-slate-600">
+        <thead className="font-mono text-[11px] tracking-wider text-muted-foreground">
           <tr>
-            <th scope="col" className="px-3 py-2.5 text-left font-semibold">
+            <th scope="col" className="px-3 py-2.5 text-left font-medium uppercase">
               ID
             </th>
-            <th scope="col" className="px-3 py-2.5 text-left font-semibold">
+            <th scope="col" className="px-3 py-2.5 text-left font-medium uppercase">
               Title
             </th>
             <SortableHeader field="severity" query={query} onSort={onSort}>
               Severity
             </SortableHeader>
-            <th scope="col" className="px-3 py-2.5 text-left font-semibold">
+            <th scope="col" className="px-3 py-2.5 text-left font-medium uppercase">
               Status
             </th>
-            <th scope="col" className="hidden px-3 py-2.5 text-left font-semibold lg:table-cell">
+            <th scope="col" className="hidden px-3 py-2.5 text-left font-medium uppercase lg:table-cell">
               Service
             </th>
-            <th scope="col" className="px-3 py-2.5 text-left font-semibold">
+            <th scope="col" className="px-3 py-2.5 text-left font-medium uppercase">
               Assignee
             </th>
             <SortableHeader field="updatedAt" query={query} onSort={onSort}>
@@ -173,7 +173,7 @@ export function IncidentTable({ incidents, query, activeId, linkSearch, onSort }
             </SortableHeader>
           </tr>
         </thead>
-        <tbody className="divide-y divide-slate-100 bg-white" onKeyDown={moveBetweenRows}>
+        <tbody className="divide-y" onKeyDown={moveBetweenRows}>
           {incidents.map((incident) => (
             <IncidentRow
               key={incident.id}
@@ -190,26 +190,26 @@ export function IncidentTable({ incidents, query, activeId, linkSearch, onSort }
 
 export function IncidentCards({ incidents, activeId, linkSearch }: Omit<ResultsProps, 'query' | 'onSort'>) {
   return (
-    <ul aria-label="Incidents" className="divide-y divide-slate-100" onKeyDown={moveBetweenRows}>
+    <ul aria-label="Incidents" className="divide-y" onKeyDown={moveBetweenRows}>
       {incidents.map((incident) => {
         const isActive = incident.id === activeId;
         return (
-          <li key={incident.id} className={cn('relative p-4', isActive && 'border-l-4 border-indigo-600 bg-indigo-50')}>
+          <li key={incident.id} className={cn('relative p-4', isActive && 'border-l-2 border-l-foreground bg-muted')}>
             <Link
               to={incidentPath(incident.id, linkSearch)}
               data-incident-id={incident.id}
               aria-current={isActive ? 'true' : undefined}
-              className={cn('rounded-sm font-medium text-slate-900 after:absolute after:inset-0', focusRing)}
+              className={cn('rounded-sm font-medium text-foreground after:absolute after:inset-0', focusRing)}
             >
               {incident.title}
             </Link>
             {isActive && <OpenMarker />}
             <div className="mt-2 flex flex-wrap items-center gap-2">
-              <span className="font-mono text-xs text-slate-600">{incident.id}</span>
+              <span className="font-mono text-xs text-muted-foreground">{incident.id}</span>
               <SeverityBadge severity={incident.severity} />
               <StatusBadge status={incident.status} />
             </div>
-            <div className="mt-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-xs text-slate-600">
+            <div className="mt-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-xs text-muted-foreground">
               <span className="font-mono">{incident.service}</span>
               <AssigneeName assignee={incident.assignee} />
               <span>
@@ -225,7 +225,7 @@ export function IncidentCards({ incidents, activeId, linkSearch }: Omit<ResultsP
 
 export function ResultsSkeleton({ rows }: { rows: number }) {
   return (
-    <div role="status" className="divide-y divide-slate-100">
+    <div role="status" className="divide-y">
       <span className="sr-only">Loading incidents</span>
       {Array.from({ length: rows }, (_, index) => (
         <div key={index} className="flex items-center gap-4 px-4 py-3.5">

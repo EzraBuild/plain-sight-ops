@@ -4,7 +4,7 @@ import { Link, Outlet, useLocation, useMatch } from 'react-router';
 import { getErrorMessage } from '@/api/errors';
 import type { IncidentEvent } from '@/api/schemas';
 import { Button, buttonClasses } from '@/components/ui/button';
-import { EmptyState, Spinner } from '@/components/ui/feedback';
+import { EmptyState, Notice, Spinner } from '@/components/ui/feedback';
 import { Label, Select } from '@/components/ui/form-controls';
 import {
   INCIDENT_SEVERITIES,
@@ -33,13 +33,13 @@ import { CLEARED_FILTERS, hasActiveFilters, useListQuery } from './use-list-quer
 const STATUS_OPTIONS: FilterOption<(typeof INCIDENT_STATUSES)[number]>[] = INCIDENT_STATUSES.map((status) => ({
   value: status,
   label: STATUS_LABELS[status],
-  icon: <StatusIcon status={status} className="size-4 text-slate-500" />,
+  icon: <StatusIcon status={status} className="size-4 text-muted-foreground" />,
 }));
 
 const SEVERITY_OPTIONS: FilterOption<(typeof INCIDENT_SEVERITIES)[number]>[] = INCIDENT_SEVERITIES.map((severity) => ({
   value: severity,
   label: SEVERITY_LABELS[severity],
-  icon: <SeverityIcon severity={severity} className="size-4 text-slate-500" />,
+  icon: <SeverityIcon severity={severity} className="size-4 text-muted-foreground" />,
 }));
 
 const SORT_OPTIONS = INCIDENT_SORT_FIELDS.flatMap((sort) =>
@@ -160,13 +160,13 @@ export function IncidentListPage() {
       <div className="space-y-4">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <h1 className="text-2xl font-semibold tracking-tight text-slate-900">Incidents</h1>
-            <div className="mt-1 flex items-center gap-3 text-sm text-slate-600">
+            <h1 className="text-2xl font-medium tracking-tight text-foreground">Incidents</h1>
+            <div className="mt-1 flex items-center gap-3 font-mono text-xs text-muted-foreground">
               <p role="status">
                 {data && `${formatNumber(data.total)} ${data.total === 1 ? 'incident' : 'incidents'}`}
               </p>
               {isFetching && !isPending && (
-                <span className="inline-flex items-center gap-1.5 text-xs text-slate-500">
+                <span className="inline-flex items-center gap-1.5">
                   <Spinner className="size-3.5" />
                   Updating
                 </span>
@@ -202,7 +202,7 @@ export function IncidentListPage() {
               disabled={!services.data}
             />
             <div className="flex items-center gap-2 lg:ml-2">
-              <Label htmlFor="sort" className="font-normal whitespace-nowrap text-slate-600">
+              <Label htmlFor="sort" className="font-normal whitespace-nowrap text-muted-foreground">
                 Sort by
               </Label>
               <Select
@@ -227,7 +227,7 @@ export function IncidentListPage() {
         <ActiveFilters query={query} onChange={updateQuery} />
 
         {missedUpdates.missed > 0 && (
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-sky-200 bg-sky-50 px-4 py-2.5 text-sm text-sky-900">
+          <Notice tone="info">
             <p>
               {missedUpdates.missed === 1
                 ? "Your team made 1 change that this list doesn't show yet."
@@ -243,23 +243,23 @@ export function IncidentListPage() {
               <RefreshCw className="size-3.5" aria-hidden />
               Refresh list
             </Button>
-          </div>
+          </Notice>
         )}
 
         {isError && data && (
-          <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-200 bg-amber-50 px-4 py-2.5 text-sm text-amber-900">
+          <Notice tone="warning" role="alert">
             <p>Couldn&apos;t refresh the list. Showing the last results that loaded.</p>
             <Button size="sm" onClick={() => refetch()}>
               Try again
             </Button>
-          </div>
+          </Notice>
         )}
 
         <section
           aria-label="Search results"
           aria-busy={isFetching}
           className={cn(
-            'overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm transition-opacity',
+            'overflow-hidden rounded-lg border bg-card transition-opacity',
             isPlaceholderData && 'opacity-60',
           )}
         >

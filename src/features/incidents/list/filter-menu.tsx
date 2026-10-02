@@ -35,34 +35,34 @@ export function FilterMenu<T extends string>({ label, options, selected, onChang
         <Button disabled={disabled} aria-label={selected.length ? `${label} filter, ${selected.length} selected` : `${label} filter`}>
           {label}
           {selected.length > 0 && (
-            <span className="rounded-full bg-indigo-100 px-1.5 text-xs font-semibold text-indigo-700">
+            <span className="rounded-sm bg-primary px-1.5 font-mono text-[11px] text-primary-foreground">
               {selected.length}
             </span>
           )}
-          <ChevronDown className="size-4 text-slate-500" aria-hidden />
+          <ChevronDown className="size-4 text-muted-foreground" aria-hidden />
         </Button>
       </Popover.Trigger>
       <Popover.Portal>
         <Popover.Content
           align="start"
           sideOffset={6}
-          className="z-30 w-64 rounded-lg border border-slate-200 bg-white p-2 shadow-lg motion-safe:animate-fade-in"
+          className="z-30 w-64 rounded-lg border bg-popover p-1.5 text-foreground shadow-lg shadow-black/5 motion-safe:animate-fade-in"
         >
           <fieldset>
-            <legend className="px-2 pt-1 pb-2 text-xs font-semibold tracking-wide text-slate-500 uppercase">
+            <legend className="px-2 pt-1 pb-2 font-mono text-[11px] font-medium tracking-widest text-muted-foreground uppercase">
               Filter by {label.toLowerCase()}
             </legend>
             <div className="max-h-72 overflow-y-auto">
               {options.map((option) => (
                 <label
                   key={option.value}
-                  className="flex cursor-pointer items-center gap-2.5 rounded-md px-2 py-1.5 text-sm text-slate-800 hover:bg-slate-50"
+                  className="flex cursor-pointer items-center gap-2.5 rounded-sm px-2 py-1.5 text-sm hover:bg-accent"
                 >
                   <input
                     type="checkbox"
                     checked={selected.includes(option.value)}
                     onChange={(event) => toggle(option.value, event.target.checked)}
-                    className={cn('size-4 rounded border-slate-300 accent-indigo-600', focusRing)}
+                    className={cn('size-4 accent-primary', focusRing)}
                   />
                   {option.icon}
                   {option.label}
@@ -71,7 +71,7 @@ export function FilterMenu<T extends string>({ label, options, selected, onChang
             </div>
           </fieldset>
           {selected.length > 0 && (
-            <div className="mt-1 border-t border-slate-100 pt-1">
+            <div className="mt-1 border-t pt-1">
               <Button variant="ghost" size="sm" onClick={() => onChange([])}>
                 Clear {label.toLowerCase()}
               </Button>

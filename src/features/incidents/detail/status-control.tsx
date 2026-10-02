@@ -50,14 +50,14 @@ export function StatusControl({ incident }: { incident: Incident }) {
           const isDone = index < currentStep;
           return (
             <li key={status} aria-current={isCurrent ? 'step' : undefined} className="flex flex-col gap-1.5">
-              <span aria-hidden className={cn('h-1.5 rounded-full', index <= currentStep ? 'bg-indigo-600' : 'bg-slate-200')} />
+              <span aria-hidden className={cn('h-1 rounded-sm', index <= currentStep ? 'bg-foreground' : 'bg-border')} />
               <span
                 className={cn(
                   'flex items-center gap-1 text-xs',
-                  isCurrent ? 'font-semibold text-slate-900' : 'text-slate-500',
+                  isCurrent ? 'font-medium text-foreground' : 'text-muted-foreground',
                 )}
               >
-                {isDone && <Check className="size-3.5 shrink-0 text-indigo-600" aria-hidden />}
+                {isDone && <Check className="size-3.5 shrink-0 text-foreground" aria-hidden />}
                 {STATUS_LABELS[status]}
                 {isDone && <span className="sr-only">(done)</span>}
               </span>
@@ -81,7 +81,7 @@ export function StatusControl({ incident }: { incident: Incident }) {
           </Button>
         ))}
         {updateStatus.isPending && (
-          <span className="inline-flex items-center gap-1.5 text-xs text-slate-500">
+          <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
             <Spinner className="size-3.5" />
             Saving
           </span>

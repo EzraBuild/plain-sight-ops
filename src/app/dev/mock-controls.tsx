@@ -59,11 +59,11 @@ export function MockControls() {
         <Popover.Content
           align="end"
           sideOffset={8}
-          className="z-30 w-72 space-y-4 rounded-lg border border-slate-200 bg-white p-4 shadow-lg motion-safe:animate-fade-in"
+          className="z-30 w-72 space-y-4 rounded-lg border bg-popover p-4 text-foreground shadow-lg shadow-black/5 motion-safe:animate-fade-in"
         >
           <div>
-            <h2 className="text-sm font-semibold text-slate-900">Mock API controls</h2>
-            <p className="mt-0.5 text-xs text-slate-500">For trying out failure handling. Saved in this browser.</p>
+            <h2 className="text-sm font-medium text-foreground">Mock API controls</h2>
+            <p className="mt-0.5 text-xs text-muted-foreground">For trying out failure handling. Saved in this browser.</p>
           </div>
 
           <div className="space-y-1.5">
@@ -96,12 +96,12 @@ export function MockControls() {
             onChange={(conflictRate) => configureMock({ conflictRate })}
           />
 
-          <label className="flex items-center gap-2.5 text-sm text-slate-800">
+          <label className="flex items-center gap-2.5 text-sm text-foreground">
             <input
               type="checkbox"
               checked={settings.simulateActivity}
               onChange={(event) => configureMock({ simulateActivity: event.target.checked })}
-              className={cn('size-4 accent-indigo-600', focusRing)}
+              className={cn('size-4 accent-primary', focusRing)}
             />
             Simulated teammates making changes
           </label>

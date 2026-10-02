@@ -44,11 +44,11 @@ export function Timeline({ incident }: { incident: Incident }) {
           <NoteEntry key={entry.note.id} note={entry.note} />
         ) : (
           <li key={entry.activity.id} className="flex gap-3 text-sm">
-            <span className="mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-500">
+            <span className="mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full border bg-background text-muted-foreground">
               <History className="size-3.5" aria-hidden />
             </span>
-            <p className="text-slate-600">
-              {describeActivity(entry.activity)} <RelativeTime iso={entry.at} className="text-slate-500" />
+            <p className="text-muted-foreground">
+              {describeActivity(entry.activity)} <RelativeTime iso={entry.at} className="text-muted-foreground" />
             </p>
           </li>
         ),
@@ -61,16 +61,16 @@ function NoteEntry({ note }: { note: IncidentNote }) {
   const isSending = isOptimisticNote(note);
   return (
     <li className={cn('flex gap-3 text-sm', isSending && 'opacity-70')}>
-      <span className="mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full bg-indigo-100 text-indigo-700">
+      <span className="mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full border bg-background text-foreground">
         <MessageSquare className="size-3.5" aria-hidden />
       </span>
       <div className="min-w-0 flex-1">
-        <p className="text-slate-600">
-          <span className="font-medium text-slate-900">{nameOf(note.author)}</span> added a note{' '}
-          {isSending ? <span className="text-slate-500">(sending)</span> : <RelativeTime iso={note.createdAt} className="text-slate-500" />}
+        <p className="text-muted-foreground">
+          <span className="font-medium text-foreground">{nameOf(note.author)}</span> added a note{' '}
+          {isSending ? <span className="text-muted-foreground">(sending)</span> : <RelativeTime iso={note.createdAt} className="text-muted-foreground" />}
         </p>
         {/* Rendered as text, never as HTML: notes are user content. */}
-        <p className="mt-1.5 rounded-md border border-slate-200 bg-slate-50 px-3 py-2 break-words whitespace-pre-wrap text-slate-800">
+        <p className="mt-1.5 rounded-md border bg-muted px-3 py-2 break-words whitespace-pre-wrap text-foreground">
           {note.message}
         </p>
       </div>

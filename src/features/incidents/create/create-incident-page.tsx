@@ -113,28 +113,28 @@ export function CreateIncidentPage() {
   return (
     <div className="mx-auto max-w-2xl">
       <title>New incident | AtlasOps</title>
-      <Link to={listLink} className={cn('inline-flex items-center gap-1.5 rounded-sm text-sm text-slate-600 hover:text-slate-900', focusRing)}>
+      <Link to={listLink} className={cn('inline-flex items-center gap-1.5 rounded-sm text-sm text-muted-foreground hover:text-foreground', focusRing)}>
         <ArrowLeft className="size-4" aria-hidden />
         Back to incidents
       </Link>
-      <h1 className="mt-3 text-2xl font-semibold tracking-tight text-slate-900">New incident</h1>
-      <p className="mt-1 text-sm text-slate-600">All fields are required unless marked optional.</p>
+      <h1 className="mt-3 text-2xl font-medium tracking-tight text-foreground">New incident</h1>
+      <p className="mt-1 text-sm text-muted-foreground">All fields are required unless marked optional.</p>
 
       {showServerError && (
         <div
           ref={errorSummaryRef}
           tabIndex={-1}
-          className="mt-6 flex gap-3 rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-red-600"
+          className="mt-6 flex gap-3 rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-900 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-error"
         >
-          <CircleAlert className="size-5 shrink-0 text-red-600" aria-hidden />
+          <CircleAlert className="size-5 shrink-0 text-error" aria-hidden />
           <div>
-            <h2 className="font-semibold">Couldn&apos;t create the incident</h2>
+            <h2 className="font-medium">Couldn&apos;t create the incident</h2>
             <p className="mt-1">{getErrorMessage(submitError)} Your answers are still here.</p>
           </div>
         </div>
       )}
 
-      <form onSubmit={onSubmit} noValidate className="mt-6 rounded-lg border border-slate-200 bg-white p-6 shadow-sm">
+      <form onSubmit={onSubmit} noValidate className="mt-6 rounded-lg border bg-card p-6">
         <fieldset disabled={createIncident.isPending} className="space-y-6">
           <legend className="sr-only">Incident details</legend>
 
@@ -161,26 +161,26 @@ export function CreateIncidentPage() {
           </Field>
 
           <fieldset aria-describedby={errors.severity ? 'severity-error' : undefined}>
-            <legend className="text-sm font-medium text-slate-800">Severity</legend>
+            <legend className="text-sm font-medium text-foreground">Severity</legend>
             <div className="mt-2 grid gap-2 sm:grid-cols-2">
               {INCIDENT_SEVERITIES.map((severity) => (
                 <label
                   key={severity}
-                  className="flex cursor-pointer gap-3 rounded-md border border-slate-200 p-3 hover:bg-slate-50 has-checked:border-indigo-600 has-checked:bg-indigo-50"
+                  className="flex cursor-pointer gap-3 rounded-md border p-3 hover:bg-muted has-checked:border-foreground has-checked:bg-muted"
                 >
                   <input
                     type="radio"
                     value={severity}
                     {...register('severity')}
                     aria-invalid={errors.severity ? true : undefined}
-                    className={cn('mt-0.5 size-4 accent-indigo-600', focusRing)}
+                    className={cn('mt-0.5 size-4 accent-primary', focusRing)}
                   />
                   <span>
-                    <span className="flex items-center gap-1.5 text-sm font-medium text-slate-900">
+                    <span className="flex items-center gap-1.5 text-sm font-medium text-foreground">
                       <SeverityIcon severity={severity} className="size-4" />
                       {SEVERITY_LABELS[severity]}
                     </span>
-                    <span className="mt-0.5 block text-xs text-slate-600">{SEVERITY_DESCRIPTIONS[severity]}</span>
+                    <span className="mt-0.5 block text-xs text-muted-foreground">{SEVERITY_DESCRIPTIONS[severity]}</span>
                   </span>
                 </label>
               ))}
@@ -235,13 +235,13 @@ export function CreateIncidentPage() {
           </Field>
 
           {(services.isError || users.isError) && (
-            <p className="text-sm text-red-700">
+            <p className="text-sm text-error">
               Couldn&apos;t load {services.isError ? 'services' : 'people'}. Reload the page to try again.
             </p>
           )}
         </fieldset>
 
-        <div className="mt-8 flex flex-col-reverse gap-3 border-t border-slate-100 pt-6 sm:flex-row sm:justify-end">
+        <div className="mt-8 flex flex-col-reverse gap-3 border-t pt-6 sm:flex-row sm:justify-end">
           <Link to={listLink} className={buttonClasses({ className: 'justify-center' })}>
             Cancel
           </Link>

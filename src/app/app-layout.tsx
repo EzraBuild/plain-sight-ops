@@ -12,7 +12,7 @@ const MOCKS_ENABLED = import.meta.env.VITE_ENABLE_MOCKS !== 'false';
 const MockControls = lazy(() => import('./dev/mock-controls').then((module) => ({ default: module.MockControls })));
 
 const LIVE_STATUS: Record<Exclude<LiveStatus, 'unsupported'>, { label: string; dot: string }> = {
-  connecting: { label: 'Connecting', dot: 'bg-slate-400' },
+  connecting: { label: 'Connecting', dot: 'bg-neutral-400' },
   live: { label: 'Live', dot: 'bg-emerald-500' },
   reconnecting: { label: 'Reconnecting', dot: 'bg-amber-500' },
   offline: { label: 'Offline', dot: 'bg-red-500' },
@@ -23,7 +23,7 @@ function LiveIndicator() {
   if (status === 'unsupported') return null;
   const { label, dot } = LIVE_STATUS[status];
   return (
-    <span className="inline-flex items-center gap-2 text-xs font-medium text-slate-600">
+    <span className="inline-flex items-center gap-2 text-xs font-medium text-muted-foreground">
       <span className={cn('size-2 rounded-full', dot)} aria-hidden />
       <span className="sr-only">Real-time updates:</span>
       {label}
@@ -38,17 +38,17 @@ export function AppLayout() {
         <div className="flex min-h-dvh flex-col">
           <a
             href="#main-content"
-            className="sr-only rounded-md bg-white px-3 py-2 text-sm font-medium shadow focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50"
+            className="sr-only rounded-md border bg-background px-3 py-2 text-sm font-medium focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50"
           >
             Skip to main content
           </a>
-          <header className="border-b border-slate-200 bg-white">
+          <header className="border-b bg-background">
             <div className="mx-auto flex h-14 max-w-7xl items-center gap-6 px-4 sm:px-6">
               <Link
                 to="/incidents"
-                className={cn('flex items-center gap-2 rounded-sm font-semibold text-slate-900', focusRing)}
+                className={cn('flex items-center gap-2 rounded-sm font-medium text-foreground', focusRing)}
               >
-                <Radio className="size-5 text-indigo-600" aria-hidden />
+                <Radio className="size-5 text-foreground" aria-hidden />
                 AtlasOps
               </Link>
               <nav aria-label="Main">
@@ -57,7 +57,7 @@ export function AppLayout() {
                   className={({ isActive }) =>
                     cn(
                       'rounded-md px-2.5 py-1.5 text-sm font-medium',
-                      isActive ? 'bg-slate-100 text-slate-900' : 'text-slate-600 hover:text-slate-900',
+                      isActive ? 'bg-accent text-foreground' : 'text-muted-foreground hover:text-foreground',
                       focusRing,
                     )
                   }

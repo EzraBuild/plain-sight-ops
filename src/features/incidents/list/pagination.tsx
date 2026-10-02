@@ -21,16 +21,16 @@ export function Pagination({ page, pageSize, total, totalPages, onChange }: Pagi
   return (
     <nav
       aria-label="Pagination"
-      className="flex flex-col gap-3 border-t border-slate-200 px-4 py-3 sm:flex-row sm:items-center sm:justify-between"
+      className="flex flex-col gap-3 border-t px-4 py-3 sm:flex-row sm:items-center sm:justify-between"
     >
-      <p className="text-sm text-slate-600">
-        Showing <span className="font-medium text-slate-900">{formatNumber(first)}</span> to{' '}
-        <span className="font-medium text-slate-900">{formatNumber(last)}</span> of{' '}
-        <span className="font-medium text-slate-900">{formatNumber(total)}</span>
+      <p className="text-sm text-muted-foreground">
+        Showing <span className="font-medium text-foreground tabular-nums">{formatNumber(first)}</span> to{' '}
+        <span className="font-medium text-foreground tabular-nums">{formatNumber(last)}</span> of{' '}
+        <span className="font-medium text-foreground tabular-nums">{formatNumber(total)}</span>
       </p>
       <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
         <div className="flex items-center gap-2">
-          <Label htmlFor="page-size" className="font-normal text-slate-600">
+          <Label htmlFor="page-size" className="font-normal text-muted-foreground">
             Rows per page
           </Label>
           <Select
@@ -55,7 +55,7 @@ export function Pagination({ page, pageSize, total, totalPages, onChange }: Pagi
           >
             <ChevronLeft className="size-4" aria-hidden />
           </IconButton>
-          <span className="min-w-24 text-center text-sm text-slate-700 tabular-nums">
+          <span className="min-w-24 text-center font-mono text-xs text-muted-foreground tabular-nums">
             Page {formatNumber(page)} of {formatNumber(lastPage)}
           </span>
           <IconButton
