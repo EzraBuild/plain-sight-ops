@@ -2,6 +2,7 @@ import { Navigate, type RouteObject } from 'react-router';
 import { loadIncidentDrawer } from '@/features/incidents/detail/load-drawer';
 import { IncidentListPage } from '@/features/incidents/list/incident-list-page';
 import { AppLayout } from './app-layout';
+import { AppLoading } from './app-loading';
 import { NotFoundPage, RouteError } from './error-pages';
 
 /**
@@ -14,6 +15,7 @@ export const routes: RouteObject[] = [
     path: '/',
     element: <AppLayout />,
     errorElement: <RouteError />,
+    hydrateFallbackElement: <AppLoading />,
     children: [
       {
         errorElement: <RouteError />,
