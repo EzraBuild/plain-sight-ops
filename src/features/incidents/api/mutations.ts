@@ -172,7 +172,7 @@ export function useCreateIncident() {
 
   return useMutation({
     mutationKey: [...incidentKeys.all, 'create'],
-    meta: { errorTitle: "Couldn't create the incident" },
+    // No errorTitle: the create form shows its own error summary instead of a toast.
     mutationFn: ({ input, idempotencyKey }: CreateIncidentVariables) => createIncident(input, idempotencyKey),
     // Safe to retry: the idempotency key stops a retried request from creating a duplicate.
     retry: shouldRetry,
