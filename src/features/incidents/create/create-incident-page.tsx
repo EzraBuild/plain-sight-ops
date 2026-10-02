@@ -1,0 +1,248 @@
+import { zodResolver } from '@hookform/resolvers/zod';
+import { ArrowLeft, CircleAlert } from 'lucide-react';
+import { useCallback, useEffect, useRef } from 'react';
+import { useForm } from 'react-hook-form';
+import { Link, useLocation, useNavigate } from 'react-router';
+import { toast } from 'sonner';
+import { getErrorMessage, isApiError } from '@/api/errors';
+import { Button, buttonClasses, focusRing } from '@/components/ui/button';
+import { Field, FieldError, Input, Select, Textarea } from '@/components/ui/form-controls';
+import { INCIDENT_FIELD_LIMITS, INCIDENT_SEVERITIES, INCIDENT_STATUSES } from '@/domain/incident';
+import { useServices, useUsers } from '@/features/reference-data/queries';
+import { cn } from '@/lib/cn';
+import { formatNumber } from '@/lib/format';
+import { createId } from '@/lib/id';
+import { CURRENT_USER } from '@/lib/session';
+import { useCreateIncident } from '../api/mutations';
+import { SeverityIcon } from '../components/badges';
+import { SEVERITY_LABELS, STATUS_LABELS } from '../labels';
+import {
+  CREATE_INCIDENT_FIELDS,
+  createIncidentFormSchema,
+  EMPTY_CREATE_INCIDENT_FORM,
+  SEVERITY_DESCRIPTIONS,
+} from './create-incident-form';
+
+const { title: TITLE_LIMITS, description: DESCRIPTION_LIMITS } = INCIDENT_FIELD_LIMITS;
+
+export function CreateIncidentPage() {
+  const { search } = useLocation();
+  const navigate = useNavigate();
+  const services = useServices();
+  const users = useUsers();
+  const createIncident = useCreateIncident();
+  const errorSummaryRef = useRef<HTMLDivElement>(null);
+
+  // One idempotency key per distinct payload: resubmitting the same data
+  // after a failure reuses the key, so the server can't create it twice.
+  const attempt = useRef<{ payload: string; key: string } | null>(null);
+
+  const {
+    register,
+    handleSubmit,
+    setError,
+    setFocus,
+    watch,
+    formState: { errors },
+  } = useForm({
+    resolver: zodResolver(createIncidentFormSchema),
+    defaultValues: EMPTY_CREATE_INCIDENT_FORM,
+    // React Hook Form focuses fields in registration order, which isn't the
+    // order on screen here. Focus is handled below in visual order instead.
+    shouldFocusError: false,
+  });
+
+  /** Focuses the first field, in on-screen order, that `isInvalid` accepts. */
+  const focusFirstInvalid = useCallback(
+    (isInvalid: (field: (typeof CREATE_INCIDENT_FIELDS)[number]) => boolean) => {
+      const first = CREATE_INCIDENT_FIELDS.find(isInvalid);
+      if (first) setFocus(first);
+      return first;
+    },
+    [setFocus],
+  );
+
+  const onSubmit = handleSubmit(
+    (input) => {
+      if (createIncident.isPending) return;
+      const payload = JSON.stringify(input);
+      if (attempt.current?.payload !== payload) attempt.current = { payload, key: createId() };
+
+      createIncident.mutate(
+        { input, idempotencyKey: attempt.current.key },
+        {
+          onSuccess: (incident) => {
+            toast.success(`${incident.id} created`, { description: incident.title });
+            navigate({ pathname: `/incidents/${incident.id}`, search });
+          },
+          onError: (error) => {
+            const fieldErrors = isApiError(error) ? error.fieldErrors : undefined;
+            for (const field of CREATE_INCIDENT_FIELDS) {
+              const message = fieldErrors?.[field]?.[0];
+              if (message) setError(field, { type: 'server', message });
+            }
+          },
+        },
+      );
+    },
+    (invalidFields) => focusFirstInvalid((field) => Boolean(invalidFields[field])),
+  );
+
+  // After a failed submit, move focus to the first field the server rejected,
+  // or to the error summary. This runs after render because the inputs are
+  // disabled while the request is pending and can't take focus until then.
+  const { isError, error: submitError, submittedAt } = createIncident;
+  useEffect(() => {
+    if (!isError) return;
+    const fieldErrors = isApiError(submitError) ? submitError.fieldErrors : undefined;
+    if (!focusFirstInvalid((field) => Boolean(fieldErrors?.[field]?.length))) errorSummaryRef.current?.focus();
+  }, [isError, submitError, submittedAt, focusFirstInvalid]);
+
+  const listLink = { pathname: '/incidents', search };
+  const titleLength = watch('title').length;
+  const descriptionLength = watch('description').length;
+  const showServerError = isError && !(isApiError(submitError) && submitError.fieldErrors);
+
+  return (
+    <div className="mx-auto max-w-2xl">
+      <title>New incident | AtlasOps</title>
+      <Link to={listLink} className={cn('inline-flex items-center gap-1.5 rounded-sm text-sm text-slate-600 hover:text-slate-900', focusRing)}>
+        <ArrowLeft className="size-4" aria-hidden />
+        Back to incidents
+      </Link>
+      <h1 className="mt-3 text-2xl font-semibold tracking-tight text-slate-900">New incident</h1>
+      <p className="mt-1 text-sm text-slate-600">All fields are required unless marked optional.</p>
+
+      {showServerError && (
+        <div
+          ref={errorSummaryRef}
+          tabIndex={-1}
+          className="mt-6 flex gap-3 rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-red-600"
+        >
+          <CircleAlert className="size-5 shrink-0 text-red-600" aria-hidden />
+          <div>
+            <h2 className="font-semibold">Couldn&apos;t create the incident</h2>
+            <p className="mt-1">{getErrorMessage(submitError)} Your answers are still here.</p>
+          </div>
+        </div>
+      )}
+
+      <form onSubmit={onSubmit} noValidate className="mt-6 rounded-lg border border-slate-200 bg-white p-6 shadow-sm">
+        <fieldset disabled={createIncident.isPending} className="space-y-6">
+          <legend className="sr-only">Incident details</legend>
+
+          <Field
+            id="title"
+            label="Title"
+            hint={`A short summary of what's wrong. ${formatNumber(titleLength)} of ${TITLE_LIMITS.max} characters.`}
+            error={errors.title?.message}
+            required
+          >
+            {(control) => <Input {...control} {...register('title')} maxLength={TITLE_LIMITS.max} />}
+          </Field>
+
+          <Field
+            id="description"
+            label="Description"
+            hint={`Impact, how it was detected and what's known so far. ${formatNumber(descriptionLength)} of ${formatNumber(DESCRIPTION_LIMITS.max)} characters.`}
+            error={errors.description?.message}
+            required
+          >
+            {(control) => (
+              <Textarea {...control} {...register('description')} rows={5} maxLength={DESCRIPTION_LIMITS.max} />
+            )}
+          </Field>
+
+          <fieldset aria-describedby={errors.severity ? 'severity-error' : undefined}>
+            <legend className="text-sm font-medium text-slate-800">Severity</legend>
+            <div className="mt-2 grid gap-2 sm:grid-cols-2">
+              {INCIDENT_SEVERITIES.map((severity) => (
+                <label
+                  key={severity}
+                  className="flex cursor-pointer gap-3 rounded-md border border-slate-200 p-3 hover:bg-slate-50 has-checked:border-indigo-600 has-checked:bg-indigo-50"
+                >
+                  <input
+                    type="radio"
+                    value={severity}
+                    {...register('severity')}
+                    aria-invalid={errors.severity ? true : undefined}
+                    className={cn('mt-0.5 size-4 accent-indigo-600', focusRing)}
+                  />
+                  <span>
+                    <span className="flex items-center gap-1.5 text-sm font-medium text-slate-900">
+                      <SeverityIcon severity={severity} className="size-4" />
+                      {SEVERITY_LABELS[severity]}
+                    </span>
+                    <span className="mt-0.5 block text-xs text-slate-600">{SEVERITY_DESCRIPTIONS[severity]}</span>
+                  </span>
+                </label>
+              ))}
+            </div>
+            <FieldError id="severity-error">{errors.severity?.message}</FieldError>
+          </fieldset>
+
+          <div className="grid gap-6 sm:grid-cols-2">
+            <Field id="service" label="Service" error={errors.service?.message} required>
+              {(control) => (
+                <Select {...control} {...register('service')}>
+                  <option value="">{services.isPending ? 'Loading services...' : 'Select a service'}</option>
+                  {services.data?.map((service) => (
+                    <option key={service} value={service}>
+                      {service}
+                    </option>
+                  ))}
+                </Select>
+              )}
+            </Field>
+
+            <Field
+              id="status"
+              label="Initial status"
+              hint="Most new incidents start as Triggered."
+              error={errors.status?.message}
+              required
+            >
+              {(control) => (
+                <Select {...control} {...register('status')}>
+                  {INCIDENT_STATUSES.map((status) => (
+                    <option key={status} value={status}>
+                      {STATUS_LABELS[status]}
+                    </option>
+                  ))}
+                </Select>
+              )}
+            </Field>
+          </div>
+
+          <Field id="assigneeId" label="Assignee" error={errors.assigneeId?.message}>
+            {(control) => (
+              <Select {...control} {...register('assigneeId')}>
+                <option value="">Unassigned</option>
+                {users.data?.map((user) => (
+                  <option key={user.id} value={user.id}>
+                    {user.id === CURRENT_USER.id ? `${user.name} (you)` : user.name}
+                  </option>
+                ))}
+              </Select>
+            )}
+          </Field>
+
+          {(services.isError || users.isError) && (
+            <p className="text-sm text-red-700">
+              Couldn&apos;t load {services.isError ? 'services' : 'people'}. Reload the page to try again.
+            </p>
+          )}
+        </fieldset>
+
+        <div className="mt-8 flex flex-col-reverse gap-3 border-t border-slate-100 pt-6 sm:flex-row sm:justify-end">
+          <Link to={listLink} className={buttonClasses({ className: 'justify-center' })}>
+            Cancel
+          </Link>
+          <Button type="submit" variant="primary" isLoading={createIncident.isPending} className="justify-center">
+            {createIncident.isPending ? 'Creating incident' : 'Create incident'}
+          </Button>
+        </div>
+      </form>
+    </div>
+  );
+}

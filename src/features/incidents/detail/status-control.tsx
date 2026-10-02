@@ -1,0 +1,92 @@
+import { Check } from 'lucide-react';
+import { useLayoutEffect, useRef } from 'react';
+import type { Incident } from '@/api/schemas';
+import { useAnnounce } from '@/components/announcer';
+import { Button } from '@/components/ui/button';
+import { Spinner } from '@/components/ui/feedback';
+import { INCIDENT_STATUSES, STATUS_TRANSITIONS, type IncidentStatus } from '@/domain/incident';
+import { cn } from '@/lib/cn';
+import { useUpdateIncidentStatus } from '../api/mutations';
+import { STATUS_LABELS, transitionLabel } from '../labels';
+
+export function StatusControl({ incident }: { incident: Incident }) {
+  const updateStatus = useUpdateIncidentStatus(incident.id);
+  const announce = useAnnounce();
+  const groupRef = useRef<HTMLDivElement>(null);
+  const restoreFocus = useRef(false);
+
+  // The clicked button disappears when the status changes (and again if the
+  // change is rolled back). Keep keyboard focus inside the control.
+  useLayoutEffect(() => {
+    if (!restoreFocus.current) return;
+    restoreFocus.current = false;
+    const active = document.activeElement;
+    if (!active || active === document.body || groupRef.current?.contains(active)) {
+      groupRef.current?.querySelector('button')?.focus();
+    }
+  }, [incident.status]);
+
+  const change = (status: IncidentStatus) => {
+    if (updateStatus.isPending) return;
+    restoreFocus.current = true;
+    updateStatus.mutate(
+      { status },
+      {
+        onSuccess: () => announce(`Status changed to ${STATUS_LABELS[status]}.`),
+        onError: () => {
+          restoreFocus.current = true;
+        },
+      },
+    );
+  };
+
+  const currentStep = INCIDENT_STATUSES.indexOf(incident.status);
+
+  return (
+    <div className="space-y-4">
+      <ol aria-label="Status progress" className="grid grid-cols-4 gap-2">
+        {INCIDENT_STATUSES.map((status, index) => {
+          const isCurrent = index === currentStep;
+          const isDone = index < currentStep;
+          return (
+            <li key={status} aria-current={isCurrent ? 'step' : undefined} className="flex flex-col gap-1.5">
+              <span aria-hidden className={cn('h-1.5 rounded-full', index <= currentStep ? 'bg-indigo-600' : 'bg-slate-200')} />
+              <span
+                className={cn(
+                  'flex items-center gap-1 text-xs',
+                  isCurrent ? 'font-semibold text-slate-900' : 'text-slate-500',
+                )}
+              >
+                {isDone && <Check className="size-3.5 shrink-0 text-indigo-600" aria-hidden />}
+                {STATUS_LABELS[status]}
+                {isDone && <span className="sr-only">(done)</span>}
+              </span>
+            </li>
+          );
+        })}
+      </ol>
+
+      <div ref={groupRef} role="group" aria-label="Change status" className="flex flex-wrap items-center gap-2">
+        {STATUS_TRANSITIONS[incident.status].map((status, index) => (
+          <Button
+            key={status}
+            size="sm"
+            variant={index === 0 ? 'primary' : 'secondary'}
+            // aria-disabled rather than disabled: a disabled button can't hold focus.
+            aria-disabled={updateStatus.isPending || undefined}
+            className="aria-disabled:cursor-not-allowed aria-disabled:opacity-60"
+            onClick={() => change(status)}
+          >
+            {transitionLabel(incident.status, status)}
+          </Button>
+        ))}
+        {updateStatus.isPending && (
+          <span className="inline-flex items-center gap-1.5 text-xs text-slate-500">
+            <Spinner className="size-3.5" />
+            Saving
+          </span>
+        )}
+      </div>
+    </div>
+  );
+}

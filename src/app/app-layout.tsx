@@ -1,0 +1,86 @@
+import { Radio } from 'lucide-react';
+import { lazy, Suspense } from 'react';
+import { Link, NavLink, Outlet } from 'react-router';
+import { Toaster } from 'sonner';
+import { AnnouncerProvider } from '@/components/announcer';
+import { focusRing } from '@/components/ui/button';
+import type { LiveStatus } from '@/features/incidents/api/realtime';
+import { LiveUpdatesProvider, useLiveUpdates } from '@/features/incidents/live-updates';
+import { cn } from '@/lib/cn';
+
+const MOCKS_ENABLED = import.meta.env.VITE_ENABLE_MOCKS !== 'false';
+const MockControls = lazy(() => import('./dev/mock-controls').then((module) => ({ default: module.MockControls })));
+
+const LIVE_STATUS: Record<Exclude<LiveStatus, 'unsupported'>, { label: string; dot: string }> = {
+  connecting: { label: 'Connecting', dot: 'bg-slate-400' },
+  live: { label: 'Live', dot: 'bg-emerald-500' },
+  reconnecting: { label: 'Reconnecting', dot: 'bg-amber-500' },
+  offline: { label: 'Offline', dot: 'bg-red-500' },
+};
+
+function LiveIndicator() {
+  const { status } = useLiveUpdates();
+  if (status === 'unsupported') return null;
+  const { label, dot } = LIVE_STATUS[status];
+  return (
+    <span className="inline-flex items-center gap-2 text-xs font-medium text-slate-600">
+      <span className={cn('size-2 rounded-full', dot)} aria-hidden />
+      <span className="sr-only">Real-time updates:</span>
+      {label}
+    </span>
+  );
+}
+
+export function AppLayout() {
+  return (
+    <AnnouncerProvider>
+      <LiveUpdatesProvider>
+        <div className="flex min-h-dvh flex-col">
+          <a
+            href="#main-content"
+            className="sr-only rounded-md bg-white px-3 py-2 text-sm font-medium shadow focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50"
+          >
+            Skip to main content
+          </a>
+          <header className="border-b border-slate-200 bg-white">
+            <div className="mx-auto flex h-14 max-w-7xl items-center gap-6 px-4 sm:px-6">
+              <Link
+                to="/incidents"
+                className={cn('flex items-center gap-2 rounded-sm font-semibold text-slate-900', focusRing)}
+              >
+                <Radio className="size-5 text-indigo-600" aria-hidden />
+                AtlasOps
+              </Link>
+              <nav aria-label="Main">
+                <NavLink
+                  to="/incidents"
+                  className={({ isActive }) =>
+                    cn(
+                      'rounded-md px-2.5 py-1.5 text-sm font-medium',
+                      isActive ? 'bg-slate-100 text-slate-900' : 'text-slate-600 hover:text-slate-900',
+                      focusRing,
+                    )
+                  }
+                >
+                  Incidents
+                </NavLink>
+              </nav>
+              <div className="ml-auto flex items-center gap-3">
+                {MOCKS_ENABLED && (
+                  <Suspense fallback={null}>
+                    <MockControls />
+                  </Suspense>
+                )}
+                <LiveIndicator />
+              </div>
+            </div>
+          </header>
+          <main id="main-content" tabIndex={-1} className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 focus:outline-none sm:px-6">
+            <Outlet />
+          </main>
+          <Toaster position="bottom-right" richColors closeButton />
+        </div>
+      </LiveUpdatesProvider>
+    </AnnouncerProvider>
+  );
+}

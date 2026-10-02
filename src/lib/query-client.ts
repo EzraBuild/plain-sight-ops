@@ -1,5 +1,14 @@
-import { QueryClient, type DefaultOptions } from '@tanstack/react-query';
+import { QueryClient, type DefaultOptions, type QueryClientConfig } from '@tanstack/react-query';
 import { isApiError } from '@/api/errors';
+
+declare module '@tanstack/react-query' {
+  interface Register {
+    mutationMeta: {
+      /** When set, a failure shows a toast with this title. */
+      errorTitle?: string;
+    };
+  }
+}
 
 const MAX_RETRIES = 2;
 
@@ -16,8 +25,12 @@ export function shouldRetry(failureCount: number, error: unknown): boolean {
  *   waits on a refetch to reflect the user's own change.
  * - Real-time events patch cached rows in place and mark lists stale.
  */
-export function createQueryClient(defaultOptions: DefaultOptions = {}): QueryClient {
+export function createQueryClient(
+  defaultOptions: DefaultOptions = {},
+  config: Omit<QueryClientConfig, 'defaultOptions'> = {},
+): QueryClient {
   return new QueryClient({
+    ...config,
     defaultOptions: {
       ...defaultOptions,
       queries: {
