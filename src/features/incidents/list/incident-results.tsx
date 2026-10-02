@@ -1,0 +1,241 @@
+/**
+ * The result list: a table from 768px up, stacked cards below. Each row has
+ * one link (the title), so there is a single tab stop per incident; clicking
+ * anywhere on a row also opens it, and the arrow keys move between rows.
+ */
+import { ArrowDown, ArrowUp, ArrowUpDown } from 'lucide-react';
+import { memo, type KeyboardEvent, type ReactNode } from 'react';
+import { Link, useNavigate } from 'react-router';
+import type { IncidentListQuery } from '@/api/list-query';
+import type { Incident } from '@/api/schemas';
+import { focusRing } from '@/components/ui/button';
+import { Skeleton } from '@/components/ui/feedback';
+import type { IncidentSortField } from '@/domain/incident';
+import { cn } from '@/lib/cn';
+import { SeverityBadge, StatusBadge } from '../components/badges';
+import { AssigneeName, RelativeTime } from '../components/people';
+import { SORT_FIELD_LABELS, sortOrderLabel } from '../labels';
+
+/** Up/Down arrows move focus between the incident links. */
+function moveBetweenRows(event: KeyboardEvent<HTMLElement>) {
+  if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
+  const links = Array.from(event.currentTarget.querySelectorAll<HTMLAnchorElement>('a[data-row-link]'));
+  const index = links.findIndex((link) => link === document.activeElement);
+  if (index === -1) return;
+  event.preventDefault();
+  links[index + (event.key === 'ArrowDown' ? 1 : -1)]?.focus();
+}
+
+const incidentPath = (id: string, search: string) => ({ pathname: `/incidents/${id}`, search });
+
+function OpenMarker() {
+  return (
+    <span className="ml-2 inline-block rounded bg-indigo-600 px-1.5 py-px align-middle text-[10px] font-semibold tracking-wide text-white uppercase">
+      Open
+    </span>
+  );
+}
+
+interface ResultsProps {
+  incidents: Incident[];
+  query: IncidentListQuery;
+  /** Id of the incident open in the detail panel, if any. */
+  activeId: string | undefined;
+  /** Current list search string, carried into links so closing the panel restores the list. */
+  linkSearch: string;
+  onSort: (field: IncidentSortField) => void;
+}
+
+function SortableHeader({
+  field,
+  query,
+  onSort,
+  className,
+  children,
+}: {
+  field: IncidentSortField;
+  query: IncidentListQuery;
+  onSort: (field: IncidentSortField) => void;
+  className?: string;
+  children: ReactNode;
+}) {
+  const isActive = query.sort === field;
+  const Icon = !isActive ? ArrowUpDown : query.order === 'desc' ? ArrowDown : ArrowUp;
+  return (
+    <th
+      scope="col"
+      aria-sort={isActive ? (query.order === 'asc' ? 'ascending' : 'descending') : 'none'}
+      className={cn('px-3 py-2.5 text-left', className)}
+    >
+      <button
+        type="button"
+        onClick={() => onSort(field)}
+        className={cn(
+          '-mx-1 inline-flex items-center gap-1 rounded px-1 font-semibold hover:text-slate-900',
+          isActive ? 'text-slate-900' : 'text-slate-600',
+          focusRing,
+        )}
+      >
+        {children}
+        <Icon className={cn('size-3.5', !isActive && 'text-slate-400')} aria-hidden />
+      </button>
+    </th>
+  );
+}
+
+const IncidentRow = memo(function IncidentRow({
+  incident,
+  isActive,
+  linkSearch,
+}: {
+  incident: Incident;
+  isActive: boolean;
+  linkSearch: string;
+}) {
+  const navigate = useNavigate();
+  const to = incidentPath(incident.id, linkSearch);
+
+  return (
+    <tr
+      onClick={(event) => {
+        // Let the link handle its own clicks, and don't hijack text selection.
+        if (event.target instanceof Element && event.target.closest('a')) return;
+        if (window.getSelection()?.toString()) return;
+        navigate(to);
+      }}
+      className={cn('cursor-pointer transition-colors hover:bg-slate-50', isActive && 'bg-indigo-50 hover:bg-indigo-50')}
+    >
+      <td className="relative px-3 py-2.5 font-mono text-xs whitespace-nowrap text-slate-600">
+        {isActive && <span className="absolute inset-y-0 left-0 w-1 bg-indigo-600" aria-hidden />}
+        {incident.id}
+      </td>
+      <td className="min-w-64 px-3 py-2.5">
+        <Link
+          to={to}
+          data-row-link=""
+          aria-current={isActive ? 'true' : undefined}
+          className={cn('rounded-sm font-medium text-slate-900 hover:text-indigo-700 hover:underline', focusRing)}
+        >
+          {incident.title}
+        </Link>
+        {isActive && <OpenMarker />}
+        <p className="mt-0.5 font-mono text-xs text-slate-500 lg:hidden">{incident.service}</p>
+      </td>
+      <td className="px-3 py-2.5">
+        <SeverityBadge severity={incident.severity} />
+      </td>
+      <td className="px-3 py-2.5">
+        <StatusBadge status={incident.status} />
+      </td>
+      <td className="hidden px-3 py-2.5 font-mono text-xs whitespace-nowrap text-slate-700 lg:table-cell">
+        {incident.service}
+      </td>
+      <td className="max-w-44 px-3 py-2.5 text-slate-800">
+        <AssigneeName assignee={incident.assignee} />
+      </td>
+      <td className="px-3 py-2.5 whitespace-nowrap text-slate-600">
+        <RelativeTime iso={incident.updatedAt} />
+      </td>
+    </tr>
+  );
+});
+
+export function IncidentTable({ incidents, query, activeId, linkSearch, onSort }: ResultsProps) {
+  return (
+    <div className="overflow-x-auto">
+      <table className="min-w-full divide-y divide-slate-200 text-sm">
+        <caption className="sr-only">
+          Incidents sorted by {SORT_FIELD_LABELS[query.sort].toLowerCase()}, {sortOrderLabel(query.sort, query.order)}.
+          Use the up and down arrow keys to move between incidents.
+        </caption>
+        <thead className="bg-slate-50 text-xs text-slate-600">
+          <tr>
+            <th scope="col" className="px-3 py-2.5 text-left font-semibold">
+              ID
+            </th>
+            <th scope="col" className="px-3 py-2.5 text-left font-semibold">
+              Title
+            </th>
+            <SortableHeader field="severity" query={query} onSort={onSort}>
+              Severity
+            </SortableHeader>
+            <th scope="col" className="px-3 py-2.5 text-left font-semibold">
+              Status
+            </th>
+            <th scope="col" className="hidden px-3 py-2.5 text-left font-semibold lg:table-cell">
+              Service
+            </th>
+            <th scope="col" className="px-3 py-2.5 text-left font-semibold">
+              Assignee
+            </th>
+            <SortableHeader field="updatedAt" query={query} onSort={onSort}>
+              Last updated
+            </SortableHeader>
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-slate-100 bg-white" onKeyDown={moveBetweenRows}>
+          {incidents.map((incident) => (
+            <IncidentRow
+              key={incident.id}
+              incident={incident}
+              isActive={incident.id === activeId}
+              linkSearch={linkSearch}
+            />
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+export function IncidentCards({ incidents, activeId, linkSearch }: Omit<ResultsProps, 'query' | 'onSort'>) {
+  return (
+    <ul aria-label="Incidents" className="divide-y divide-slate-100" onKeyDown={moveBetweenRows}>
+      {incidents.map((incident) => {
+        const isActive = incident.id === activeId;
+        return (
+          <li key={incident.id} className={cn('relative p-4', isActive && 'border-l-4 border-indigo-600 bg-indigo-50')}>
+            <Link
+              to={incidentPath(incident.id, linkSearch)}
+              data-row-link=""
+              aria-current={isActive ? 'true' : undefined}
+              className={cn('rounded-sm font-medium text-slate-900 after:absolute after:inset-0', focusRing)}
+            >
+              {incident.title}
+            </Link>
+            {isActive && <OpenMarker />}
+            <div className="mt-2 flex flex-wrap items-center gap-2">
+              <span className="font-mono text-xs text-slate-600">{incident.id}</span>
+              <SeverityBadge severity={incident.severity} />
+              <StatusBadge status={incident.status} />
+            </div>
+            <div className="mt-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-xs text-slate-600">
+              <span className="font-mono">{incident.service}</span>
+              <AssigneeName assignee={incident.assignee} />
+              <span>
+                Updated <RelativeTime iso={incident.updatedAt} />
+              </span>
+            </div>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+export function ResultsSkeleton({ rows }: { rows: number }) {
+  return (
+    <div role="status" className="divide-y divide-slate-100">
+      <span className="sr-only">Loading incidents</span>
+      {Array.from({ length: rows }, (_, index) => (
+        <div key={index} className="flex items-center gap-4 px-4 py-3.5">
+          <Skeleton className="h-3 w-16" />
+          <Skeleton className="h-3 flex-1" />
+          <Skeleton className="hidden h-5 w-20 sm:block" />
+          <Skeleton className="hidden h-5 w-24 sm:block" />
+          <Skeleton className="hidden h-3 w-24 md:block" />
+        </div>
+      ))}
+    </div>
+  );
+}
