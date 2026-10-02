@@ -19,6 +19,7 @@ import { formatNumber } from '@/lib/format';
 import { useMediaQuery } from '@/lib/hooks';
 import { CURRENT_USER } from '@/lib/session';
 import { useIncidents } from '../api/queries';
+import { loadIncidentDrawer } from '../detail/load-drawer';
 import { SeverityIcon, StatusIcon } from '../components/badges';
 import { SEVERITY_LABELS, SORT_FIELD_LABELS, sortOrderLabel, STATUS_LABELS } from '../labels';
 import { useLiveUpdates } from '../live-updates';
@@ -85,6 +86,15 @@ export function IncidentListPage() {
 
   const visibleIds = useMemo(() => new Set(data?.items.map((incident) => incident.id)), [data]);
   const missedUpdates = useMissedUpdates(visibleIds, search);
+
+  useEffect(() => {
+    if ('requestIdleCallback' in window) {
+      const id = window.requestIdleCallback(() => void loadIncidentDrawer());
+      return () => window.cancelIdleCallback(id);
+    }
+    const id = setTimeout(() => void loadIncidentDrawer(), 1000);
+    return () => clearTimeout(id);
+  }, []);
 
   // A shared or stale URL can point past the last page; jump to the last real one.
   useEffect(() => {
