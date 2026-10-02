@@ -4,8 +4,8 @@ import { cn } from '@/lib/cn';
 import { focusRing } from './button';
 
 const controlBase = cn(
-  'block w-full rounded-md border border-slate-300 bg-white px-3 text-sm text-slate-900 shadow-sm',
-  'placeholder:text-slate-400 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-500',
+  'block w-full rounded-md border border-slate-500 bg-white px-3 text-sm text-slate-900 shadow-sm',
+  'placeholder:text-slate-500 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-500',
   'aria-[invalid=true]:border-red-600 aria-[invalid=true]:ring-1 aria-[invalid=true]:ring-red-600',
   focusRing,
   'focus-visible:ring-offset-0',

@@ -55,7 +55,7 @@ export function SearchField({ value, onSearch }: SearchFieldProps) {
       <label htmlFor={SEARCH_INPUT_ID} className="sr-only">
         Search incidents
       </label>
-      <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-slate-400" aria-hidden />
+      <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-slate-500" aria-hidden />
       <Input
         ref={inputRef}
         id={SEARCH_INPUT_ID}
