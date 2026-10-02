@@ -21,8 +21,7 @@ import { Timeline } from './timeline';
  */
 export function IncidentDrawer() {
   const { incidentId = '' } = useParams();
-  const navigate = useNavigate();
-  const { search } = useLocation();
+  const closeDrawer = useCloseDrawer();
   const detail = useIncidentDetail(incidentId);
 
   let content: ReactNode;
@@ -66,13 +65,43 @@ export function IncidentDrawer() {
   }
 
   return (
-    <Sheet
-      open
-      onOpenChange={(open) => {
-        if (!open) navigate({ pathname: '/incidents', search });
-      }}
-    >
+    <Sheet open onOpenChange={closeDrawer}>
       <SheetContent aria-describedby={undefined}>{content}</SheetContent>
+    </Sheet>
+  );
+}
+
+/** Returns to the list with the same search string the panel was opened from. */
+function useCloseDrawer() {
+  const navigate = useNavigate();
+  const { search } = useLocation();
+  return (open: boolean) => {
+    if (!open) navigate({ pathname: '/incidents', search });
+  };
+}
+
+/** Error boundary for the detail route: the list behind the panel keeps working. */
+export function IncidentDrawerError() {
+  const closeDrawer = useCloseDrawer();
+  return (
+    <Sheet open onOpenChange={closeDrawer}>
+      <SheetContent aria-describedby={undefined}>
+        <DrawerHeader title="Couldn't show this incident" />
+        <EmptyState
+          role="alert"
+          tone="error"
+          icon={CircleAlert}
+          title="Something went wrong"
+          action={
+            <Button onClick={() => window.location.reload()}>
+              <RefreshCw className="size-4" aria-hidden />
+              Reload page
+            </Button>
+          }
+        >
+          An unexpected problem stopped this incident from showing. The list behind this panel still works.
+        </EmptyState>
+      </SheetContent>
     </Sheet>
   );
 }
