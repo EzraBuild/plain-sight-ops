@@ -1,0 +1,97 @@
+import { useQueryClient, type QueryClient } from '@tanstack/react-query';
+import { useEffect, useEffectEvent, useState } from 'react';
+import { API_BASE_PATH } from '@/api/client';
+import { INCIDENT_EVENT_TYPES, incidentEventSchema, type IncidentEvent } from '@/api/schemas';
+import { hasPendingChanges, updateCachedIncident } from './cache';
+import { incidentKeys } from './query-keys';
+
+export type LiveStatus = 'connecting' | 'live' | 'reconnecting' | 'offline' | 'unsupported';
+
+/** Applies a server event to every cached copy of the incident it describes. */
+export function applyIncidentEvent(queryClient: QueryClient, event: IncidentEvent): void {
+  const { id } = event.incident;
+
+  switch (event.type) {
+    case 'incident.created':
+      queryClient.setQueryData(incidentKeys.detail(id), event.incident);
+      break;
+
+    case 'incident.updated':
+    case 'incident.assigned': {
+      const changes = event.incident;
+      updateCachedIncident(queryClient, id, (incident) =>
+        changes.version > incident.version ? { ...incident, ...changes } : incident,
+      );
+      break;
+    }
+
+    case 'incident.note_added': {
+      const { note } = event;
+      updateCachedIncident(queryClient, id, (incident) =>
+        incident.notes.some((existing) => existing.id === note.id)
+          ? incident
+          : { ...incident, updatedAt: event.incident.updatedAt, notes: [...incident.notes, note] },
+      );
+      break;
+    }
+  }
+
+  // Events don't carry the audit trail, so refresh an open detail view, unless
+  // the user has changes in flight that a refetch would overwrite.
+  if (event.type !== 'incident.created' && !hasPendingChanges(queryClient, id)) {
+    void queryClient.invalidateQueries({ queryKey: incidentKeys.detail(id) });
+  }
+
+  // A changed row may now belong under a different filter or sort position.
+  // Mark lists stale without refetching so the table doesn't shift under the user.
+  void queryClient.invalidateQueries({ queryKey: incidentKeys.lists(), refetchType: 'none' });
+}
+
+function parseEvent(data: unknown): IncidentEvent | undefined {
+  if (typeof data !== 'string') return undefined;
+  try {
+    const parsed = incidentEventSchema.safeParse(JSON.parse(data));
+    return parsed.success ? parsed.data : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * Subscribes to the incident event stream for as long as the component is
+ * mounted. EventSource reconnects on its own; after a reconnect everything is
+ * refetched because events may have been missed in the meantime.
+ */
+export function useIncidentEvents(onEvent?: (event: IncidentEvent) => void): LiveStatus {
+  const queryClient = useQueryClient();
+  const [status, setStatus] = useState<LiveStatus>(() =>
+    typeof EventSource === 'undefined' ? 'unsupported' : 'connecting',
+  );
+  const notify = useEffectEvent((event: IncidentEvent) => onEvent?.(event));
+
+  useEffect(() => {
+    if (typeof EventSource === 'undefined') return;
+
+    const source = new EventSource(`${API_BASE_PATH}/incidents/events`);
+    let hasConnected = false;
+
+    const handleMessage = (message: MessageEvent) => {
+      const event = parseEvent(message.data);
+      if (!event) return;
+      applyIncidentEvent(queryClient, event);
+      notify(event);
+    };
+
+    INCIDENT_EVENT_TYPES.forEach((type) => source.addEventListener(type, handleMessage));
+    source.onopen = () => {
+      if (hasConnected) void queryClient.invalidateQueries({ queryKey: incidentKeys.all });
+      hasConnected = true;
+      setStatus('live');
+    };
+    source.onerror = () => setStatus(source.readyState === EventSource.CLOSED ? 'offline' : 'reconnecting');
+
+    return () => source.close();
+  }, [queryClient]);
+
+  return status;
+}
