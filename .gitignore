@@ -6,6 +6,9 @@ dist/
 coverage/
 *.tsbuildinfo
 
+# local Vercel project link
+.vercel/
+
 # env files (only .env.example is committed)
 .env
 .env.*
