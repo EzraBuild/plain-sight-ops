@@ -12,9 +12,11 @@ export function AnnouncerProvider({ children }: { children: ReactNode }) {
   const [message, setMessage] = useState('');
 
   const announce = useCallback<Announce>((text) => {
-    // Clear first so the same message twice in a row is still read out.
+    // Clear first so the same message twice in a row is still read out. A
+    // timer rather than requestAnimationFrame, which browsers pause in
+    // background tabs.
     setMessage('');
-    requestAnimationFrame(() => setMessage(text));
+    window.setTimeout(() => setMessage(text), 100);
   }, []);
 
   return (
