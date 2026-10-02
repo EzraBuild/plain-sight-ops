@@ -2,6 +2,7 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from '@/app/App';
 import { MockApiUnavailable } from '@/app/MockApiUnavailable';
+import { AppProviders } from '@/app/providers';
 import '@/styles/index.css';
 
 async function enableMocking(): Promise<void> {
@@ -18,7 +19,9 @@ enableMocking().then(
   () =>
     root.render(
       <StrictMode>
-        <App />
+        <AppProviders>
+          <App />
+        </AppProviders>
       </StrictMode>,
     ),
   () => root.render(<MockApiUnavailable />),
