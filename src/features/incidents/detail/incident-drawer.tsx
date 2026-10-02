@@ -1,5 +1,5 @@
 import { CircleAlert, RefreshCw, SearchX, X } from 'lucide-react';
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router';
 import { getErrorMessage, isApiError } from '@/api/errors';
 import type { Incident } from '@/api/schemas';
@@ -21,7 +21,6 @@ import { Timeline } from './timeline';
  */
 export function IncidentDrawer() {
   const { incidentId = '' } = useParams();
-  const closeDrawer = useCloseDrawer();
   const detail = useIncidentDetail(incidentId);
 
   let content: ReactNode;
@@ -64,43 +63,63 @@ export function IncidentDrawer() {
     content = <DrawerLoading incidentId={incidentId} />;
   }
 
-  return (
-    <Sheet open onOpenChange={closeDrawer}>
-      <SheetContent aria-describedby={undefined}>{content}</SheetContent>
-    </Sheet>
-  );
-}
-
-/** Returns to the list with the same search string the panel was opened from. */
-function useCloseDrawer() {
-  const navigate = useNavigate();
-  const { search } = useLocation();
-  return (open: boolean) => {
-    if (!open) navigate({ pathname: '/incidents', search });
-  };
+  return <DrawerShell incidentId={incidentId}>{content}</DrawerShell>;
 }
 
 /** Error boundary for the detail route: the list behind the panel keeps working. */
 export function IncidentDrawerError() {
-  const closeDrawer = useCloseDrawer();
+  const { incidentId = '' } = useParams();
   return (
-    <Sheet open onOpenChange={closeDrawer}>
-      <SheetContent aria-describedby={undefined}>
-        <DrawerHeader title="Couldn't show this incident" />
-        <EmptyState
-          role="alert"
-          tone="error"
-          icon={CircleAlert}
-          title="Something went wrong"
-          action={
-            <Button onClick={() => window.location.reload()}>
-              <RefreshCw className="size-4" aria-hidden />
-              Reload page
-            </Button>
-          }
-        >
-          An unexpected problem stopped this incident from showing. The list behind this panel still works.
-        </EmptyState>
+    <DrawerShell incidentId={incidentId}>
+      <DrawerHeader title="Couldn't show this incident" />
+      <EmptyState
+        role="alert"
+        tone="error"
+        icon={CircleAlert}
+        title="Something went wrong"
+        action={
+          <Button onClick={() => window.location.reload()}>
+            <RefreshCw className="size-4" aria-hidden />
+            Reload page
+          </Button>
+        }
+      >
+        An unexpected problem stopped this incident from showing. The list behind this panel still works.
+      </EmptyState>
+    </DrawerShell>
+  );
+}
+
+/**
+ * Closing navigates back to the list with the search string the panel was
+ * opened from. The panel is opened by a route rather than a Dialog.Trigger,
+ * so Radix has nothing to return focus to: remember what had focus when the
+ * panel opened and go back there, falling back to the incident's row.
+ */
+function DrawerShell({ incidentId, children }: { incidentId: string; children: ReactNode }) {
+  const navigate = useNavigate();
+  const { search } = useLocation();
+  // Read during the first render, before the panel moves focus into itself.
+  const [opener] = useState(() => document.activeElement);
+
+  const returnFocus = (event: Event) => {
+    event.preventDefault();
+    const rowLink = Array.from(document.querySelectorAll<HTMLElement>('a[data-incident-id]')).find(
+      (link) => link.dataset.incidentId === incidentId,
+    );
+    const target = opener instanceof HTMLElement && opener !== document.body && opener.isConnected ? opener : rowLink;
+    (target ?? document.getElementById('main-content'))?.focus();
+  };
+
+  return (
+    <Sheet
+      open
+      onOpenChange={(open) => {
+        if (!open) navigate({ pathname: '/incidents', search });
+      }}
+    >
+      <SheetContent aria-describedby={undefined} onCloseAutoFocus={returnFocus}>
+        {children}
       </SheetContent>
     </Sheet>
   );

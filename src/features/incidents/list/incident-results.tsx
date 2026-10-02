@@ -19,7 +19,7 @@ import { SORT_FIELD_LABELS, sortOrderLabel } from '../labels';
 /** Up/Down arrows move focus between the incident links. */
 function moveBetweenRows(event: KeyboardEvent<HTMLElement>) {
   if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
-  const links = Array.from(event.currentTarget.querySelectorAll<HTMLAnchorElement>('a[data-row-link]'));
+  const links = Array.from(event.currentTarget.querySelectorAll<HTMLAnchorElement>('a[data-incident-id]'));
   const index = links.findIndex((link) => link === document.activeElement);
   if (index === -1) return;
   event.preventDefault();
@@ -112,7 +112,7 @@ const IncidentRow = memo(function IncidentRow({
       <td className="min-w-64 px-3 py-2.5">
         <Link
           to={to}
-          data-row-link=""
+          data-incident-id={incident.id}
           aria-current={isActive ? 'true' : undefined}
           className={cn('rounded-sm font-medium text-slate-900 hover:text-indigo-700 hover:underline', focusRing)}
         >
@@ -197,7 +197,7 @@ export function IncidentCards({ incidents, activeId, linkSearch }: Omit<ResultsP
           <li key={incident.id} className={cn('relative p-4', isActive && 'border-l-4 border-indigo-600 bg-indigo-50')}>
             <Link
               to={incidentPath(incident.id, linkSearch)}
-              data-row-link=""
+              data-incident-id={incident.id}
               aria-current={isActive ? 'true' : undefined}
               className={cn('rounded-sm font-medium text-slate-900 after:absolute after:inset-0', focusRing)}
             >
