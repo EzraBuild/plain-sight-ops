@@ -1,44 +1,391 @@
 # AtlasOps
 
-An incident management console for operations teams to review, triage and resolve service incidents.
+An incident management console for operations teams: review incidents quickly, triage them, track who owns
+them, and keep working when the network is slow or requests fail.
 
-Built with React 19, TypeScript and Vite.
+- Live demo: https://atlasops-two.vercel.app
+- Mock API reference: [docs/API.md](docs/API.md)
 
-## Requirements
+## 1. Overview
 
-- Node.js 22.13 or newer
-- npm 10 or newer
+AtlasOps is a single-page React app. There is no backend: a mock API built with
+[Mock Service Worker](https://mswjs.io) runs inside the browser, seeded with 1,200 incidents, with realistic
+latency, occasional failures and simulated teammates making changes in real time.
 
-## Getting started
+Main workflows:
+
+- **Find incidents.** Search by ID, title, service or assignee; filter by status, severity and service; sort
+  and page through results. The whole view lives in the URL, so it can be shared and the back button works.
+- **Work an incident.** Open it in a side panel over the list, move it through the status workflow, assign
+  or reassign it, and add notes. Changes show up immediately and roll back with an explanation if the server
+  rejects them.
+- **Report an incident.** A validated form that can't be submitted twice and keeps your input if saving
+  fails.
+
+### Stack
+
+| Dependency | Why |
+|---|---|
+| React 19, TypeScript 6 (strict) | Required stack. Strict mode plus `noUncheckedIndexedAccess`; no `any`, no type suppressions. |
+| Vite 8 | Fast dev server and build for a client-only app. |
+| React Router 7 | URL-driven screens, nested routes for the detail panel, route-level error boundaries and lazy routes. |
+| TanStack Query 5 | Server state: caching, request deduplication, cancellation, retries and optimistic updates. |
+| Zod 4 | One schema set for the API contract. It validates responses in the client and requests in the mock server, and drives form validation. |
+| React Hook Form | Form state with little re-rendering; pairs with the same Zod rules. |
+| Radix Dialog and Popover | Focus trapping, Escape handling and positioning are easy to get subtly wrong by hand. |
+| Tailwind CSS 4 | Styling with a consistent spacing and color scale, no CSS files per component. |
+| Sonner, Lucide | Accessible toasts; tree-shaken icons. |
+| MSW 2 | The mock API, shared by the browser, the hook tests and the integration tests. |
+| Vitest, Testing Library, user-event, axe-core | Tests that drive the real app like a user and check accessibility. |
+
+## 2. Setup
+
+Requires Node.js 22.13 or newer and npm.
 
 ```bash
-npm install
-npm run dev
+npm ci              # install exact versions from the lockfile
+npm run dev         # development server at http://localhost:5173
+npm test            # run the test suite once
+npm run build       # typecheck, then build for production into dist/
+npm run preview     # serve the production build at http://localhost:4173
 ```
 
-The app runs at http://localhost:5173.
-
-## Scripts
+Other scripts:
 
 | Command | What it does |
 |---|---|
-| `npm run dev` | Start the development server |
-| `npm run build` | Typecheck and build for production into `dist/` |
-| `npm run preview` | Serve the production build locally |
 | `npm run typecheck` | Run the TypeScript compiler without emitting |
-| `npm test` | Run the test suite once |
 | `npm run test:watch` | Run tests in watch mode |
+| `npm run check:contrast` | Check the UI's color pairs against WCAG AA |
 
-## Mock API
+The mock API runs in a service worker, which browsers only allow on `localhost` or HTTPS. Some private browsing
+modes block service workers; the app then explains this instead of showing a blank page.
 
-There is no backend. The app talks to a mock API that runs in the browser through a service worker and is
-seeded with 1,200 incidents. See [docs/API.md](docs/API.md) for the endpoints, error codes and the headers that
-simulate failures.
+### Environment variables
 
-## Environment variables
-
-Copy `.env.example` to `.env.local` to override defaults.
+Copy `.env.example` to `.env.local` to override defaults. No secrets are needed.
 
 | Variable | Default | Description |
 |---|---|---|
 | `VITE_ENABLE_MOCKS` | `true` | Set to `false` to skip the in-browser mock API when pointing the app at a real backend. |
+
+### Deployment
+
+The app is a static site on Vercel. `vercel.json` sends every path to `index.html` (so deep links work),
+caches hashed assets for a year, never caches the service worker, and sets a Content Security Policy and other
+security headers. To deploy from `main` (the Vercel CLI must be logged in and linked to the project):
+
+```bash
+npx vercel deploy --prod
+```
+
+## 3. Architecture
+
+### Project structure
+
+```text
+src/
+  api/               HTTP contract: Zod schemas, list query model, fetch client, endpoints, errors
+  domain/            Pure incident rules shared by the UI and the mock server
+  features/
+    incidents/
+      api/           Query keys, cache helpers, query and mutation hooks, real-time sync
+      list/          List screen: URL state, search, filters, table and cards, pagination
+      detail/        Detail panel: status, assignee, timeline, notes
+      create/        Create form
+      components/    Badges and people display shared by the screens
+    reference-data/  Users and services queries
+  components/        App-wide UI: buttons, form controls, side sheet, feedback states, announcer
+  app/               Routes, layout, providers, error pages, dev-only mock API controls
+  lib/               Query client, formatting, hooks, ids, the simulated session
+  mocks/             MSW handlers, in-memory store, seed generator, failure simulation
+  test/              Test setup and helpers
+docs/API.md          Mock API reference
+scripts/             Contrast check
+```
+
+### Component boundaries
+
+- `api/` and `domain/` contain no React. The app and the mock server both import them, so they can't drift
+  apart on validation rules, status transitions or sort order.
+- Screens only reach the server through the hooks in `features/incidents/api`. No component calls `fetch`.
+- `components/ui` is generic and knows nothing about incidents. Feature folders own their screens.
+- The detail panel is a child route of the list (`/incidents/:id`), so the list stays mounted behind it with
+  its scroll position, filters and page intact.
+
+### Data fetching and caching
+
+All server state goes through TanStack Query.
+
+- **Requests** have a 10 second timeout and accept the caller's abort signal. Every response is validated
+  against its Zod schema; anything unexpected becomes an error instead of reaching the UI. All failures are an
+  `ApiError` with a kind: `http`, `network`, `timeout`, `aborted` or `invalid-response`.
+- **Deduplication and freshness.** Components asking for the same data share one request. Incident data is
+  fresh for 15 seconds, users and services for 5 minutes.
+- **No stale overwrites.** Each list query has its own cache key, so a slow response for an old search can't
+  replace a newer one. When the query changes, the old request is aborted.
+- **No flashing.** The previous page stays visible while the next one loads, and the detail panel renders
+  straight from the list row while its own request is in flight.
+- **Retries.** Network errors, timeouts and 5xx responses are retried twice. Client errors (4xx) never are.
+- **Optimistic mutations.** Status, assignee and note changes update every cached copy of the incident (detail
+  and any list page) immediately. On failure, each change reverts only the field it touched, and only if that
+  field still holds its optimistic value. Status and assignee changes to the same incident run one at a time and
+  send the version cached when they start, so "acknowledge, then assign to me" never conflicts with itself.
+  After the last pending change settles, the incident and the lists are refetched.
+- **Real-time updates.** One server-sent events connection for the whole app. Events update cached incidents
+  only when they carry a newer version, and mark lists stale without refetching, so the table doesn't move
+  under the user's cursor. A banner offers a refresh when teammates change incidents the current page doesn't
+  show. After a reconnect everything is refetched, since events may have been missed.
+
+### State ownership
+
+| Kind | Lives in | Examples |
+|---|---|---|
+| Remote server state | TanStack Query | Incidents, users, services |
+| URL state | Search params and route params | Search, filters, sort, page, page size, open incident |
+| Form state | React Hook Form | Create form, note box |
+| Local component state | `useState` | Search text before the debounce, the picked assignee before Save, popover open state |
+| Shared client state | React context and one external store | Live connection status and events, screen reader announcer, mock API settings |
+
+There is no global state library. Almost all state is server state or URL state, and the shared client state
+that remains is small and has one writer each.
+
+### URL state
+
+- Everything about the list view is in the query string. Defaults are left out to keep links short.
+- The URL is untrusted input. It goes through a lenient parser that drops unknown filter values, bad sort
+  fields and invalid page numbers, and puts filters in a fixed order so equivalent URLs share a cache entry.
+- Typing a search replaces the history entry instead of adding one per keystroke. Other changes add an entry,
+  so the back button steps through them.
+- Any change except paging returns to page 1. A link to a page past the end moves to the last page.
+- Links into the detail panel carry the list's query string, so closing the panel restores the exact view.
+
+### Forms
+
+- React Hook Form with a Zod resolver. Length limits and messages come from the same request schema the mock
+  server uses, so client and server always agree.
+- A shared `Field` component links each control to its label, hint and error through `aria-describedby`, and
+  sets `aria-invalid`. Optional fields are marked "(optional)".
+- On a failed submit, focus moves to the first invalid field in on-screen order, whether the client or the
+  server rejected it. Other server errors go to a focused error summary, and the user's input is kept.
+- Duplicate submissions are blocked by disabling the form while saving, by a synchronous guard flag, and by an
+  idempotency key per payload, which also makes the automatic retry of a lost response safe.
+
+### Error handling
+
+- Users never see server messages, stack traces or error names. `getErrorMessage` maps every failure to
+  plain-language copy.
+- The list shows an error with a retry button, or, if a refresh fails, keeps the last results with a warning.
+  The detail panel handles "not found" and refresh failures the same way.
+- Failed changes raise a toast from one `MutationCache` handler, so they're reported even if the component that
+  started them has unmounted. The note box and the create form also show the error inline.
+- Route error boundaries are nested: a broken detail panel keeps the list, a broken page keeps the header, and
+  only a broken layout replaces the whole screen. A code chunk that fails to download gets its own message.
+
+### Mock API
+
+See [docs/API.md](docs/API.md) for endpoints, error codes and failure controls. In short:
+
+- 1,200 incidents from a seeded random generator; the same seed always produces the same data.
+- 200 to 1,200 ms latency, 3% random server errors and 3% random edit conflicts in the browser. Tests are fully
+  deterministic.
+- `X-Mock-Delay`, `X-Mock-Failure` and `X-Mock-Conflict` headers force specific behavior.
+- The **Mock API** button in the header changes latency, error and conflict rates, and turns the simulated
+  teammates on or off, so rollbacks and error states are easy to try.
+
+### Styling
+
+Tailwind utility classes with a few shared primitives (button variants, form controls, side sheet) instead of
+a component library. Radix provides behavior only, and its parts are styled like everything else. Native
+`select`, checkbox and radio inputs are used wherever possible because they're accessible on every platform.
+Interactive elements share one visible focus ring, and animations only run when the user hasn't asked for
+reduced motion.
+
+## 4. Important decisions
+
+1. **Vite single-page app instead of Next.js.** This is an internal tool behind a login, so server rendering
+   adds little, and the mock API has to run in the browser anyway. The deployment is a static site with no
+   functions. The cost is no server-rendered first paint, which doesn't matter here.
+
+2. **Server-side pagination instead of a virtualized list.** Pages hold 25 rows by default and at most 100, so
+   the DOM stays small without virtualization. A real `<table>` keeps correct table semantics, arrow-key row
+   navigation and the browser's find-in-page. The cost is that users can't scroll through all 1,200 incidents
+   in one view.
+
+3. **Field-level rollback instead of cache snapshots.** Restoring a snapshot after a failed change would also
+   undo any other change made while the request was in flight. Reverting only the touched field, and only if
+   it still holds the optimistic value, lets a status change fail without undoing a reassignment. The cost: a
+   queued change sends the version cached when it starts, so a teammate's edit arriving in that same second
+   isn't detected as a conflict.
+
+4. **Real-time events don't refetch lists.** Rows already on screen update in place. Changes that would move
+   rows or change which ones match the filters only mark the list stale and show a refresh banner, so the table
+   never shifts while someone is reading or clicking it. The cost is that the list can briefly lag behind.
+
+5. **A seeded generator instead of faker.** The mock API ships in the deployed demo, so faker would add
+   megabytes to what users download. A small seeded generator gives deterministic, realistic data at a fraction
+   of the size.
+
+6. **An explicit Save button for reassignment.** On some platforms the arrow keys change a closed select's
+   value immediately, so saving on `change` would let keyboard users reassign by accident.
+
+7. **No global state library.** See [State ownership](#state-ownership).
+
+Version choices: MSW is pinned to 2.15 because 3.0 was days old when the project started. TypeScript stays on
+6.0, the newest release the wider tooling (such as typescript-eslint) supports, rather than the new native 7.0
+compiler. React Router 7 is used rather than 8 because it is still maintained and its API is stable and well
+known.
+
+## 5. Performance
+
+**Dataset.** 1,200 seeded incidents, in development, in tests and in the deployed demo.
+
+**What keeps it responsive:**
+
+- Filtering, sorting and paging happen in the mock server, so the page renders at most 100 rows.
+- Search waits 300 ms after typing stops and sends one request for the finished term. A test checks this.
+- Superseded requests are aborted; the previous page stays on screen while the next loads.
+- Table rows are memoized, and cache updates replace only the changed incident object, so a real-time update
+  to one incident re-renders one row.
+- Real-time events patch the cache instead of triggering refetches.
+- The detail panel, the create form and the mock API controls are code-split. The list preloads the panel when
+  the browser is idle, so the first open doesn't wait on a download.
+
+**What I measured and changed.** A source-map breakdown of the production build showed the main chunk at
+666 KB minified (208 KB gzipped) with a Vite size warning. Moving the detail panel and form code into lazy
+chunks and React into its own long-cached chunk brought first-load app JavaScript to about 191 KB gzipped
+(React 68 KB, app 123 KB) plus 7 KB of CSS, with no chunk over the warning limit. The demo also loads the mock
+API (167 KB gzipped, mostly MSW and its cookie handling) before the first render. A build against a real
+backend wouldn't include it.
+
+**Intentionally not done:**
+
+- Virtualization (see decision 2).
+- Rewriting the schemas for `zod/mini` to save a few KB: a large change for a small gain.
+- Dropping `tailwind-merge` (a few KB gzipped): it resolves conflicting classes when components accept
+  overrides.
+
+**Not measured:** render timings with the React Profiler, or a Lighthouse audit.
+
+## 6. Accessibility
+
+**Keyboard**
+- Every control is reachable with Tab, behind a "Skip to main content" link.
+- In the list, the up and down arrow keys move between incidents and Enter opens one.
+- Escape closes the detail panel and filter popovers. Ctrl+Enter (Cmd+Enter on macOS) adds a note.
+
+**Focus management**
+- The detail panel traps focus and, when closed, returns focus to the row that opened it, or to that
+  incident's row after a direct link.
+- Removing a filter chip moves focus to the next chip.
+- The status and assignee controls keep focus inside themselves when their buttons change.
+- Clearing the search returns focus to the search box.
+
+**Forms**
+- Every control has a visible label.
+- Hints and errors are linked through `aria-describedby`, and invalid fields get `aria-invalid`.
+- Severity is a fieldset with a legend.
+- Focus moves to the first invalid field, or to the error summary.
+
+**Not color alone**
+- Severity and status always pair an icon and a text label with the color.
+- The open incident's row has an "Open" label, a side bar and `aria-current`.
+
+**Announcements**
+- Confirmed status changes, assignments and notes are announced through a polite live region.
+- Errors appear as toasts.
+- The result count updates in a status region.
+- The announcer and the toast region stay available to screen readers while the detail panel hides the rest
+  of the page.
+
+**Semantics**
+- The table has a caption, column headers and `aria-sort`.
+- The page has header, nav and main landmarks.
+- Each page sets its own document title.
+
+**Contrast**
+- `npm run check:contrast` checks every text and icon color pair against WCAG AA.
+- It found two failures, placeholder text and an inactive sort icon, plus input borders below the 3:1 needed
+  to identify a field. All three were fixed.
+
+**Tooling**
+- axe-core runs in the integration tests on the list, the open detail panel and the create form with errors
+  showing, with zero violations.
+- Tests query by role and accessible name, so mislabelled controls fail them. That is how two buttons that were
+  both named "Severity" were found.
+- The deployed app was also checked in Chrome.
+
+**Known limitations**
+- Not yet tested with a screen reader (NVDA, JAWS or VoiceOver).
+- The phone layout hasn't been checked on a real device.
+- Relative times ("5 minutes ago") only refresh when the data changes.
+
+## 7. Testing
+
+```bash
+npm test
+```
+
+101 tests in 12 files, all deterministic: seeded data, no latency and no random failures. Slow or failing
+responses are set up per test.
+
+| Level | Covers | Files |
+|---|---|---|
+| Unit | URL parsing and serialization, retry policy, applying real-time events to the cache | `list-query`, `query-client`, `realtime` |
+| Contract | The mock API over real `fetch`: search, filters, stable paging, validation, conflicts, idempotency, failure injection, the SSE stream | `mocks/*.test.ts` |
+| Hook | Request cancellation, optimistic updates, rollback, overlapping changes, a lost response retried without a duplicate | `features/incidents/api/*.test.tsx` |
+| Integration | The full app (routes, providers, toasts) driven with user-event | `incident-list`, `incident-detail`, `create-incident`, `app` |
+
+The integration tests cover what the brief asks for and more:
+- list rendering
+- debounced search and filters
+- a successful optimistic status change
+- a rolled-back change after a real 409, with its error toast
+- form validation with focus management
+- keyboard navigation and the dialog's focus trap and focus return
+
+**Why these levels.** Integration tests through the real app give the most confidence per test and check
+accessible names along the way. Unit tests cover pure logic with many edge cases. Contract tests make sure the
+mock API is a trustworthy stand-in. Hook tests cover concurrency cases that are hard to set up through the UI,
+such as two changes in flight at once.
+
+**Not covered:**
+- Behavior that only exists in a real browser: the service worker, the live-update stream end to end, layout
+  at different widths, and real color rendering. The deployed app was checked in Chrome instead.
+- There are no end-to-end, visual regression or performance tests.
+
+## 8. Incomplete work
+
+**Missing requirements.** None that I know of. The phone layout is built but hasn't been checked on a real
+device.
+
+**Known limitations**
+- Data lives in memory: reloading the page resets it, and each tab has its own copy.
+- The narrow conflict-detection window described in decision 3.
+- The "changes your team made" count is approximate. It counts any change to incidents not on the current
+  page, even ones the active filters would exclude.
+- The demo downloads the mock API before the first render.
+- The test suite takes about 70 seconds on a slower machine, mostly because jsdom is slow at role queries
+  across a full table. Test timeouts were raised to match.
+
+**Shortcuts**
+- No ESLint or Prettier configuration. Strict TypeScript is the only automated code check.
+- No CI workflow yet.
+- The current user is hard-coded, because authentication is out of scope.
+- Deploys run from the Vercel CLI; the project isn't connected to the GitHub repository, so pull requests don't
+  get automatic preview deployments.
+
+**What I would do next**
+1. Add ESLint (typescript-eslint, React Hooks rules) and Prettier, and a CI workflow that runs typecheck, tests,
+   build and the contrast check on every pull request.
+2. Add Playwright tests against preview deployments for the service worker, live updates and phone-sized
+   viewports.
+3. Test with NVDA and VoiceOver.
+4. Persist mock data in IndexedDB so changes survive a reload.
+5. Profile the list at 100 rows per page with the React Profiler.
+
+## Licenses
+
+No assets were copied into this repository. Icons come from the `lucide-react` package (ISC license), and all
+other dependencies are used under their own licenses (mostly MIT). The incidents and people in the seed data
+are fictional, and every email address uses the reserved `example.com` domain.
