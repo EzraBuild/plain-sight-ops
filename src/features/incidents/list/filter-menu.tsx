@@ -32,7 +32,7 @@ export function FilterMenu<T extends string>({ label, options, selected, onChang
   return (
     <Popover.Root>
       <Popover.Trigger asChild>
-        <Button disabled={disabled} aria-label={selected.length ? `${label}, ${selected.length} selected` : label}>
+        <Button disabled={disabled} aria-label={selected.length ? `${label} filter, ${selected.length} selected` : `${label} filter`}>
           {label}
           {selected.length > 0 && (
             <span className="rounded-full bg-indigo-100 px-1.5 text-xs font-semibold text-indigo-700">
