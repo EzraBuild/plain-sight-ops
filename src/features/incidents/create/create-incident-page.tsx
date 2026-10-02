@@ -36,6 +36,9 @@ export function CreateIncidentPage() {
   // One idempotency key per distinct payload: resubmitting the same data
   // after a failure reuses the key, so the server can't create it twice.
   const attempt = useRef<{ payload: string; key: string } | null>(null);
+  // Set synchronously, so a double click can't slip a second submit in
+  // before React re-renders with the pending state.
+  const isSubmitting = useRef(false);
 
   const {
     register,
@@ -64,7 +67,8 @@ export function CreateIncidentPage() {
 
   const onSubmit = handleSubmit(
     (input) => {
-      if (createIncident.isPending) return;
+      if (isSubmitting.current) return;
+      isSubmitting.current = true;
       const payload = JSON.stringify(input);
       if (attempt.current?.payload !== payload) attempt.current = { payload, key: createId() };
 
@@ -81,6 +85,9 @@ export function CreateIncidentPage() {
               const message = fieldErrors?.[field]?.[0];
               if (message) setError(field, { type: 'server', message });
             }
+          },
+          onSettled: () => {
+            isSubmitting.current = false;
           },
         },
       );

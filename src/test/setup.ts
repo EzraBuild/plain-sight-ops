@@ -1,9 +1,23 @@
-import { cleanup } from '@testing-library/react';
+import '@testing-library/jest-dom/vitest';
+import { cleanup, configure } from '@testing-library/react';
 import { afterAll, afterEach, beforeAll, beforeEach } from 'vitest';
 import { resetDb } from '@/mocks/db';
 import { configureMock, DETERMINISTIC_SETTINGS } from '@/mocks/settings';
 import { TEST_NOW, TEST_SEED } from './constants';
 import { server } from './msw-server';
+
+// The default 1 s is too tight for full-app renders on slower machines.
+configure({ asyncUtilTimeout: 10_000 });
+
+// jsdom doesn't implement ResizeObserver, which Radix uses to position popovers.
+class ResizeObserverStub {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+}
+if (!('ResizeObserver' in globalThis)) {
+  Object.defineProperty(globalThis, 'ResizeObserver', { value: ResizeObserverStub, configurable: true, writable: true });
+}
 
 beforeAll(() => server.listen({ onUnhandledRequest: 'error' }));
 
@@ -16,6 +30,7 @@ afterEach(() => {
   // Vitest runs without globals, so Testing Library can't register its own cleanup.
   cleanup();
   server.resetHandlers();
+  server.events.removeAllListeners();
 });
 
 afterAll(() => server.close());
