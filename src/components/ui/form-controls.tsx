@@ -4,9 +4,9 @@ import { cn } from '@/lib/cn';
 import { focusRing } from './button';
 
 const controlBase = cn(
-  'block w-full rounded-md border border-slate-500 bg-white px-3 text-sm text-slate-900 shadow-sm',
-  'placeholder:text-slate-500 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-500',
-  'aria-[invalid=true]:border-red-600 aria-[invalid=true]:ring-1 aria-[invalid=true]:ring-red-600',
+  'block w-full rounded-md border border-input bg-background px-3 text-sm text-foreground',
+  'placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-60',
+  'aria-[invalid=true]:border-error aria-[invalid=true]:ring-1 aria-[invalid=true]:ring-error',
   focusRing,
   'focus-visible:ring-offset-0',
 );
@@ -25,13 +25,13 @@ export function Select({ className, ...props }: ComponentProps<'select'>) {
 }
 
 export function Label({ className, ...props }: ComponentProps<'label'>) {
-  return <label className={cn('block text-sm font-medium text-slate-800', className)} {...props} />;
+  return <label className={cn('block text-sm font-medium text-foreground', className)} {...props} />;
 }
 
 export function FieldError({ id, children }: { id: string; children?: ReactNode }) {
   if (!children) return null;
   return (
-    <p id={id} className="mt-1.5 flex items-start gap-1.5 text-sm text-red-700">
+    <p id={id} className="mt-1.5 flex items-start gap-1.5 text-sm text-error">
       <CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
       <span>{children}</span>
     </p>
@@ -64,13 +64,13 @@ export function Field({ id, label, hint, error, required = false, children }: Fi
     <div>
       <Label htmlFor={id}>
         {label}
-        {!required && <span className="ml-1 font-normal text-slate-500">(optional)</span>}
+        {!required && <span className="ml-1 font-normal text-muted-foreground">(optional)</span>}
       </Label>
-      <div className="mt-1.5">
+      <div className="mt-2">
         {children({ id, 'aria-describedby': describedBy, 'aria-invalid': error ? true : undefined, 'aria-required': required || undefined })}
       </div>
       {hint && (
-        <p id={hintId} className="mt-1.5 text-xs text-slate-500">
+        <p id={hintId} className="mt-1.5 text-xs text-muted-foreground">
           {hint}
         </p>
       )}

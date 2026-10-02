@@ -87,14 +87,14 @@ export function AssigneeControl({ incident }: { incident: Incident }) {
           </Button>
         )}
         {assign.isPending && (
-          <span className="inline-flex items-center gap-1.5 text-xs text-slate-500">
+          <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
             <Spinner className="size-3.5" />
             Saving
           </span>
         )}
       </div>
       {users.isError && (
-        <p className="text-xs text-red-700">
+        <p className="text-xs text-error">
           Couldn&apos;t load the list of people.{' '}
           <button type="button" className="underline" onClick={() => users.refetch()}>
             Try again

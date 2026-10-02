@@ -73,7 +73,7 @@ export function ActiveFilters({
                 onChange(chip.remove);
               }}
               className={cn(
-                'inline-flex max-w-xs items-center gap-1.5 rounded-full bg-indigo-50 py-1 pr-2 pl-3 text-xs font-medium text-indigo-800 ring-1 ring-indigo-200 ring-inset hover:bg-indigo-100',
+                'inline-flex max-w-xs items-center gap-1.5 rounded-sm border bg-background py-1 pr-1.5 pl-2.5 text-xs font-medium text-foreground hover:bg-accent',
                 focusRing,
               )}
             >

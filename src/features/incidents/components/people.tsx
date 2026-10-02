@@ -7,7 +7,7 @@ export function Avatar({ user, className }: { user: UserSummary; className?: str
     <span
       aria-hidden
       className={cn(
-        'inline-flex size-6 shrink-0 items-center justify-center rounded-full bg-indigo-100 text-[10px] font-semibold text-indigo-800',
+        'inline-flex size-6 shrink-0 items-center justify-center rounded-full border bg-muted font-mono text-[10px] font-medium text-foreground',
         className,
       )}
     >
@@ -17,7 +17,7 @@ export function Avatar({ user, className }: { user: UserSummary; className?: str
 }
 
 export function AssigneeName({ assignee }: { assignee: UserSummary | null }) {
-  if (!assignee) return <span className="text-slate-500 italic">Unassigned</span>;
+  if (!assignee) return <span className="text-muted-foreground italic">Unassigned</span>;
   return (
     <span className="inline-flex min-w-0 items-center gap-2">
       <Avatar user={assignee} />

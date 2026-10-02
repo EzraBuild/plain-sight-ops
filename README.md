@@ -6,6 +6,17 @@ them, and keep working when the network is slow or requests fail.
 - Live demo: https://atlasops-two.vercel.app
 - Mock API reference: [docs/API.md](docs/API.md)
 
+![Incident list in the light theme](docs/screenshots/list-light.png)
+
+![Incident list in the dark theme](docs/screenshots/list-dark.png)
+
+![Detail panel open over the list, dark theme](docs/screenshots/detail-dark.png)
+
+<p>
+  <img src="docs/screenshots/mobile-light.png" alt="Incident list at phone width, light theme" width="300" />
+  <img src="docs/screenshots/mobile-dark.png" alt="Incident list at phone width, dark theme" width="300" />
+</p>
+
 ## 1. Overview
 
 AtlasOps is a single-page React app. There is no backend: a mock API built with
@@ -22,6 +33,8 @@ Main workflows:
 - **Report an incident.** A validated form that can't be submitted twice and keeps your input if saving
   fails.
 
+It comes in light and dark themes, plus a System option that follows your operating system.
+
 ### Stack
 
 | Dependency | Why |
@@ -32,8 +45,9 @@ Main workflows:
 | TanStack Query 5 | Server state: caching, request deduplication, cancellation, retries and optimistic updates. |
 | Zod 4 | One schema set for the API contract. It validates responses in the client and requests in the mock server, and drives form validation. |
 | React Hook Form | Form state with little re-rendering; pairs with the same Zod rules. |
-| Radix Dialog and Popover | Focus trapping, Escape handling and positioning are easy to get subtly wrong by hand. |
-| Tailwind CSS 4 | Styling with a consistent spacing and color scale, no CSS files per component. |
+| Radix Dialog, Popover and Dropdown Menu | Focus trapping, Escape handling, menu keyboard support and positioning are easy to get subtly wrong by hand. |
+| Tailwind CSS 4 | Styling with design tokens for light and dark themes, no CSS files per component. |
+| Geist and Geist Mono | The typeface pair, self-hosted through Fontsource so it works under the Content Security Policy. |
 | Sonner, Lucide | Accessible toasts; tree-shaken icons. |
 | MSW 2 | The mock API, shared by the browser, the hook tests and the integration tests. |
 | Vitest, Testing Library, user-event, axe-core | Tests that drive the real app like a user and check accessibility. |
@@ -195,11 +209,22 @@ See [docs/API.md](docs/API.md) for endpoints, error codes and failure controls. 
 
 ### Styling
 
-Tailwind utility classes with a few shared primitives (button variants, form controls, side sheet) instead of
-a component library. Radix provides behavior only, and its parts are styled like everything else. Native
-`select`, checkbox and radio inputs are used wherever possible because they're accessible on every platform.
-Interactive elements share one visible focus ring, and animations only run when the user hasn't asked for
-reduced motion.
+A minimal black-and-white look: Geist for text, Geist Mono for IDs, timestamps and small uppercase labels, thin
+borders instead of shadows, and near-square corners.
+
+- **Design tokens.** Colors are shadcn-style tokens (`background`, `foreground`, `muted`, `border`, `input`,
+  `ring`, `primary`, `destructive`), defined once per theme in `src/styles/index.css` and exposed as Tailwind
+  colors. Components never use raw palette colors, except the severity and status badges, which carry their own
+  light and dark variants.
+- **Corners.** All corner radii derive from one `--radius` variable. Raise it to soften the whole UI.
+- **Light, dark and system themes.** The toggle in the header follows shadcn/ui's mode toggle. The choice is
+  saved in the browser, and System follows the OS setting, including live changes. A tiny same-origin script
+  (`public/theme.js`) applies the saved theme before the app loads so dark mode never flashes white.
+- **Primitives.** Tailwind utility classes with a few shared primitives (button variants, form controls, side
+  sheet, notices) instead of a component library. Radix provides behavior only. Native `select`, checkbox and
+  radio inputs are used wherever possible because they're accessible on every platform.
+- Interactive elements share one high-contrast focus ring, and animations only run when the user hasn't asked
+  for reduced motion.
 
 ## 4. Important decisions
 
@@ -304,7 +329,8 @@ backend wouldn't include it.
 - Each page sets its own document title.
 
 **Contrast**
-- `npm run check:contrast` checks every text and icon color pair against WCAG AA.
+- `npm run check:contrast` checks 40 color pairs against WCAG AA in both themes. It reads the design tokens
+  straight from the stylesheet and blends translucent badge backgrounds over the page, as the browser does.
 - It found two failures, placeholder text and an inactive sort icon, plus input borders below the 3:1 needed
   to identify a field. All three were fixed.
 
@@ -317,7 +343,7 @@ backend wouldn't include it.
 
 **Known limitations**
 - Not yet tested with a screen reader (NVDA, JAWS or VoiceOver).
-- The phone layout hasn't been checked on a real device.
+- The phone layout was checked in Chrome at 390 px wide (see the screenshots), but not yet on a real device.
 - Relative times ("5 minutes ago") only refresh when the data changes.
 
 ## 7. Testing
@@ -326,7 +352,7 @@ backend wouldn't include it.
 npm test
 ```
 
-101 tests in 12 files, all deterministic: seeded data, no latency and no random failures. Slow or failing
+104 tests in 13 files, all deterministic: seeded data, no latency and no random failures. Slow or failing
 responses are set up per test.
 
 | Level | Covers | Files |
@@ -334,7 +360,7 @@ responses are set up per test.
 | Unit | URL parsing and serialization, retry policy, applying real-time events to the cache | `list-query`, `query-client`, `realtime` |
 | Contract | The mock API over real `fetch`: search, filters, stable paging, validation, conflicts, idempotency, failure injection, the SSE stream | `mocks/*.test.ts` |
 | Hook | Request cancellation, optimistic updates, rollback, overlapping changes, a lost response retried without a duplicate | `features/incidents/api/*.test.tsx` |
-| Integration | The full app (routes, providers, toasts) driven with user-event | `incident-list`, `incident-detail`, `create-incident`, `app` |
+| Integration | The full app (routes, providers, toasts) driven with user-event | `incident-list`, `incident-detail`, `create-incident`, `app`, `theme` |
 
 The integration tests cover what the brief asks for and more:
 - list rendering
@@ -356,8 +382,8 @@ such as two changes in flight at once.
 
 ## 8. Incomplete work
 
-**Missing requirements.** None that I know of. The phone layout is built but hasn't been checked on a real
-device.
+**Missing requirements.** None that I know of. The phone layout has been checked in Chrome at phone width,
+but not on a real device.
 
 **Known limitations**
 - Data lives in memory: reloading the page resets it, and each tab has its own copy.

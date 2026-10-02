@@ -4,7 +4,7 @@ import { useLocation, useNavigate, useParams } from 'react-router';
 import { getErrorMessage, isApiError } from '@/api/errors';
 import type { Incident } from '@/api/schemas';
 import { Button, IconButton } from '@/components/ui/button';
-import { EmptyState, Skeleton } from '@/components/ui/feedback';
+import { EmptyState, Eyebrow, Notice, Skeleton } from '@/components/ui/feedback';
 import { Sheet, SheetClose, SheetContent, SheetTitle } from '@/components/ui/sheet';
 import { formatDateTime, formatRelativeTime } from '@/lib/format';
 import { useIncidentDetail } from '../api/queries';
@@ -137,8 +137,8 @@ function CloseButton() {
 
 function DrawerHeader({ title }: { title: string }) {
   return (
-    <header className="flex items-start gap-3 border-b border-slate-200 px-6 py-4">
-      <SheetTitle className="flex-1 text-lg font-semibold text-slate-900">{title}</SheetTitle>
+    <header className="flex items-start gap-3 border-b px-6 py-4">
+      <SheetTitle className="flex-1 text-lg font-medium text-foreground">{title}</SheetTitle>
       <CloseButton />
     </header>
   );
@@ -147,9 +147,9 @@ function DrawerHeader({ title }: { title: string }) {
 function DrawerLoading({ incidentId }: { incidentId: string }) {
   return (
     <>
-      <header className="flex items-start gap-3 border-b border-slate-200 px-6 py-4">
+      <header className="flex items-start gap-3 border-b px-6 py-4">
         <div className="flex-1 space-y-2">
-          <SheetTitle className="font-mono text-xs font-normal text-slate-500">Loading {incidentId}</SheetTitle>
+          <SheetTitle className="font-mono text-xs font-normal text-muted-foreground">Loading {incidentId}</SheetTitle>
           <Skeleton className="h-5 w-3/4" />
           <Skeleton className="h-5 w-40" />
         </div>
@@ -166,8 +166,8 @@ function DrawerLoading({ incidentId }: { incidentId: string }) {
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section className="space-y-3">
-      <h3 className="text-sm font-semibold text-slate-900">{title}</h3>
+    <section className="space-y-3 border-t border-dashed pt-6 first:border-t-0 first:pt-0">
+      <Eyebrow as="h3">{title}</Eyebrow>
       {children}
     </section>
   );
@@ -176,7 +176,8 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 function DateTime({ iso }: { iso: string }) {
   return (
     <time dateTime={iso}>
-      {formatDateTime(iso)} <span className="text-slate-500">({formatRelativeTime(iso)})</span>
+      {formatDateTime(iso)}
+      <span className="block text-xs text-muted-foreground">{formatRelativeTime(iso)}</span>
     </time>
   );
 }
@@ -193,10 +194,10 @@ function IncidentDetails({
   return (
     <>
       <title>{`${incident.id}: ${incident.title} | AtlasOps`}</title>
-      <header className="flex items-start gap-3 border-b border-slate-200 px-6 py-4">
+      <header className="flex items-start gap-3 border-b px-6 py-4">
         <div className="min-w-0 flex-1">
-          <p className="font-mono text-xs text-slate-500">{incident.id}</p>
-          <SheetTitle className="mt-1 text-lg leading-snug font-semibold break-words text-slate-900">
+          <Eyebrow>{incident.id}</Eyebrow>
+          <SheetTitle className="mt-1 text-lg leading-snug font-medium break-words text-foreground">
             {incident.title}
           </SheetTitle>
           <div className="mt-2 flex flex-wrap gap-2">
@@ -207,14 +208,14 @@ function IncidentDetails({
         <CloseButton />
       </header>
 
-      <div className="flex-1 space-y-7 overflow-y-auto px-6 py-5">
+      <div className="flex-1 space-y-6 overflow-y-auto px-6 py-6">
         {refreshFailed && (
-          <div role="alert" className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+          <Notice tone="warning" role="alert">
             Couldn&apos;t refresh this incident. Some details may be out of date.
             <Button size="sm" onClick={onRetry}>
               Try again
             </Button>
-          </div>
+          </Notice>
         )}
 
         <Section title="Status">
@@ -225,27 +226,27 @@ function IncidentDetails({
           <AssigneeControl incident={incident} />
         </Section>
 
-        <dl className="grid grid-cols-1 gap-4 text-sm sm:grid-cols-3">
+        <dl className="grid grid-cols-1 gap-4 border-t border-dashed pt-6 text-sm sm:grid-cols-3">
           <div>
-            <dt className="text-xs font-medium text-slate-500">Service</dt>
-            <dd className="mt-1 font-mono text-slate-900">{incident.service}</dd>
+            <dt className="font-mono text-[11px] font-medium tracking-widest text-muted-foreground uppercase">Service</dt>
+            <dd className="mt-1 font-mono text-foreground">{incident.service}</dd>
           </div>
           <div>
-            <dt className="text-xs font-medium text-slate-500">Created</dt>
-            <dd className="mt-1 text-slate-900">
+            <dt className="font-mono text-[11px] font-medium tracking-widest text-muted-foreground uppercase">Created</dt>
+            <dd className="mt-1 text-foreground">
               <DateTime iso={incident.createdAt} />
             </dd>
           </div>
           <div>
-            <dt className="text-xs font-medium text-slate-500">Last updated</dt>
-            <dd className="mt-1 text-slate-900">
+            <dt className="font-mono text-[11px] font-medium tracking-widest text-muted-foreground uppercase">Last updated</dt>
+            <dd className="mt-1 text-foreground">
               <DateTime iso={incident.updatedAt} />
             </dd>
           </div>
         </dl>
 
         <Section title="Description">
-          <p className="text-sm break-words whitespace-pre-wrap text-slate-800">{incident.description}</p>
+          <p className="text-sm break-words whitespace-pre-wrap text-foreground">{incident.description}</p>
         </Section>
 
         <Section title="Timeline">

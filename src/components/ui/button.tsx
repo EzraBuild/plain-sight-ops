@@ -3,18 +3,18 @@ import type { ComponentProps } from 'react';
 import { cn } from '@/lib/cn';
 
 export const focusRing =
-  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600 focus-visible:ring-offset-2';
+  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background';
 
 const VARIANTS = {
-  primary: 'bg-indigo-600 text-white shadow-sm hover:bg-indigo-700 disabled:bg-indigo-300',
-  secondary: 'bg-white text-slate-800 shadow-sm ring-1 ring-inset ring-slate-300 hover:bg-slate-50 disabled:text-slate-400',
-  ghost: 'text-slate-700 hover:bg-slate-100 disabled:text-slate-400',
-  danger: 'bg-red-600 text-white shadow-sm hover:bg-red-700 disabled:bg-red-300',
+  primary: 'bg-primary text-primary-foreground hover:bg-primary/85 disabled:opacity-50',
+  secondary: 'border border-border bg-background text-foreground hover:bg-accent disabled:text-muted-foreground',
+  ghost: 'text-foreground hover:bg-accent disabled:text-muted-foreground',
+  danger: 'bg-destructive text-destructive-foreground hover:bg-destructive/90 disabled:opacity-50',
 } as const;
 
 const SIZES = {
-  sm: 'h-8 gap-1.5 px-2.5 text-xs',
-  md: 'h-9 gap-2 px-3.5 text-sm',
+  sm: 'h-8 gap-1.5 px-3 text-xs',
+  md: 'h-9 gap-2 px-4 text-sm',
   icon: 'size-9 justify-center',
 } as const;
 
