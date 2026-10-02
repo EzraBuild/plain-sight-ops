@@ -1,0 +1,112 @@
+/**
+ * Development panel for the in-browser mock API. Loaded lazily and only when
+ * mocks are enabled, so it never ships against a real backend.
+ */
+import * as Popover from '@radix-ui/react-popover';
+import { FlaskConical } from 'lucide-react';
+import { useId, useSyncExternalStore } from 'react';
+import { Button, focusRing } from '@/components/ui/button';
+import { Label, Select } from '@/components/ui/form-controls';
+import { cn } from '@/lib/cn';
+import { configureMock, getMockSettings, subscribeToMockSettings } from '@/mocks/settings';
+
+const LATENCY_PRESETS = [
+  { value: 'none', label: 'None', latency: { min: 0, max: 0 } },
+  { value: 'realistic', label: '200 to 1,200 ms', latency: { min: 200, max: 1200 } },
+  { value: 'slow', label: '2 to 4 seconds', latency: { min: 2000, max: 4000 } },
+] as const;
+
+const RATE_PRESETS = [
+  { value: 0, label: 'Off' },
+  { value: 0.03, label: '3% of requests' },
+  { value: 0.25, label: '25% of requests' },
+  { value: 1, label: 'Every request' },
+] as const;
+
+function RateSelect({ label, value, onChange }: { label: string; value: number; onChange: (rate: number) => void }) {
+  const id = useId();
+  return (
+    <div className="space-y-1.5">
+      <Label htmlFor={id}>{label}</Label>
+      <Select id={id} value={value} onChange={(event) => onChange(Number(event.target.value))}>
+        {RATE_PRESETS.map((preset) => (
+          <option key={preset.value} value={preset.value}>
+            {preset.label}
+          </option>
+        ))}
+        {!RATE_PRESETS.some((preset) => preset.value === value) && <option value={value}>Custom</option>}
+      </Select>
+    </div>
+  );
+}
+
+export function MockControls() {
+  const settings = useSyncExternalStore(subscribeToMockSettings, getMockSettings);
+  const latencyId = useId();
+  const latencyPreset = LATENCY_PRESETS.find(
+    (preset) => preset.latency.min === settings.latency.min && preset.latency.max === settings.latency.max,
+  );
+
+  return (
+    <Popover.Root>
+      <Popover.Trigger asChild>
+        <Button size="sm" variant="ghost" aria-label="Mock API controls">
+          <FlaskConical className="size-4" aria-hidden />
+          <span className="hidden sm:inline">Mock API</span>
+        </Button>
+      </Popover.Trigger>
+      <Popover.Portal>
+        <Popover.Content
+          align="end"
+          sideOffset={8}
+          className="z-30 w-72 space-y-4 rounded-lg border border-slate-200 bg-white p-4 shadow-lg motion-safe:animate-fade-in"
+        >
+          <div>
+            <h2 className="text-sm font-semibold text-slate-900">Mock API controls</h2>
+            <p className="mt-0.5 text-xs text-slate-500">For trying out failure handling. Saved in this browser.</p>
+          </div>
+
+          <div className="space-y-1.5">
+            <Label htmlFor={latencyId}>Response time</Label>
+            <Select
+              id={latencyId}
+              value={latencyPreset?.value ?? 'custom'}
+              onChange={(event) => {
+                const preset = LATENCY_PRESETS.find((candidate) => candidate.value === event.target.value);
+                if (preset) configureMock({ latency: preset.latency });
+              }}
+            >
+              {LATENCY_PRESETS.map((preset) => (
+                <option key={preset.value} value={preset.value}>
+                  {preset.label}
+                </option>
+              ))}
+              {!latencyPreset && <option value="custom">Custom</option>}
+            </Select>
+          </div>
+
+          <RateSelect
+            label="Server errors (500)"
+            value={settings.failureRate}
+            onChange={(failureRate) => configureMock({ failureRate })}
+          />
+          <RateSelect
+            label="Edit conflicts (409)"
+            value={settings.conflictRate}
+            onChange={(conflictRate) => configureMock({ conflictRate })}
+          />
+
+          <label className="flex items-center gap-2.5 text-sm text-slate-800">
+            <input
+              type="checkbox"
+              checked={settings.simulateActivity}
+              onChange={(event) => configureMock({ simulateActivity: event.target.checked })}
+              className={cn('size-4 accent-indigo-600', focusRing)}
+            />
+            Simulated teammates making changes
+          </label>
+        </Popover.Content>
+      </Popover.Portal>
+    </Popover.Root>
+  );
+}

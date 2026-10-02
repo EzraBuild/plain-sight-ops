@@ -1,4 +1,5 @@
 import { Radio } from 'lucide-react';
+import { lazy, Suspense } from 'react';
 import { Link, NavLink, Outlet } from 'react-router';
 import { Toaster } from 'sonner';
 import { AnnouncerProvider } from '@/components/announcer';
@@ -6,6 +7,9 @@ import { focusRing } from '@/components/ui/button';
 import type { LiveStatus } from '@/features/incidents/api/realtime';
 import { LiveUpdatesProvider, useLiveUpdates } from '@/features/incidents/live-updates';
 import { cn } from '@/lib/cn';
+
+const MOCKS_ENABLED = import.meta.env.VITE_ENABLE_MOCKS !== 'false';
+const MockControls = lazy(() => import('./dev/mock-controls').then((module) => ({ default: module.MockControls })));
 
 const LIVE_STATUS: Record<Exclude<LiveStatus, 'unsupported'>, { label: string; dot: string }> = {
   connecting: { label: 'Connecting', dot: 'bg-slate-400' },
@@ -62,6 +66,11 @@ export function AppLayout() {
                 </NavLink>
               </nav>
               <div className="ml-auto flex items-center gap-3">
+                {MOCKS_ENABLED && (
+                  <Suspense fallback={null}>
+                    <MockControls />
+                  </Suspense>
+                )}
                 <LiveIndicator />
               </div>
             </div>
