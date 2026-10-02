@@ -77,7 +77,7 @@ function SortableHeader({
         )}
       >
         {children}
-        <Icon className={cn('size-3.5', !isActive && 'text-slate-400')} aria-hidden />
+        <Icon className={cn('size-3.5', !isActive && 'text-slate-500')} aria-hidden />
       </button>
     </th>
   );
