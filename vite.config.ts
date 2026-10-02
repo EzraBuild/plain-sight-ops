@@ -27,5 +27,7 @@ export default defineConfig({
     setupFiles: ['./src/test/setup.ts'],
     restoreMocks: true,
     unstubGlobals: true,
+    // Full-app tests query large DOM trees by role, which is slow in jsdom.
+    testTimeout: 30_000,
   },
 });
