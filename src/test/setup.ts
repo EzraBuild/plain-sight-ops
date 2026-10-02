@@ -29,6 +29,8 @@ beforeEach(() => {
 afterEach(() => {
   // Vitest runs without globals, so Testing Library can't register its own cleanup.
   cleanup();
+  localStorage.clear();
+  document.documentElement.classList.remove("dark");
   server.resetHandlers();
   server.events.removeAllListeners();
 });

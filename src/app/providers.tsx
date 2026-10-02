@@ -2,6 +2,7 @@ import { MutationCache, QueryClientProvider, type DefaultOptions, type QueryClie
 import { useState, type ReactNode } from 'react';
 import { toast } from 'sonner';
 import { getErrorMessage } from '@/api/errors';
+import { ThemeProvider } from '@/components/theme';
 import { createQueryClient } from '@/lib/query-client';
 
 /** Shared query defaults plus one place that reports failed changes. */
@@ -27,5 +28,9 @@ interface AppProvidersProps {
 export function AppProviders({ children, queryClient: providedClient }: AppProvidersProps) {
   // Created once per app instance, never shared across renders or tests.
   const [queryClient] = useState(() => providedClient ?? createAppQueryClient());
-  return <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>;
+  return (
+    <ThemeProvider>
+      <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+    </ThemeProvider>
+  );
 }

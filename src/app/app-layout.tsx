@@ -3,6 +3,8 @@ import { lazy, Suspense } from 'react';
 import { Link, NavLink, Outlet } from 'react-router';
 import { Toaster } from 'sonner';
 import { AnnouncerProvider } from '@/components/announcer';
+import { ModeToggle } from '@/components/mode-toggle';
+import { useTheme } from '@/components/theme';
 import { focusRing } from '@/components/ui/button';
 import type { LiveStatus } from '@/features/incidents/api/realtime';
 import { LiveUpdatesProvider, useLiveUpdates } from '@/features/incidents/live-updates';
@@ -32,6 +34,7 @@ function LiveIndicator() {
 }
 
 export function AppLayout() {
+  const { resolvedTheme } = useTheme();
   return (
     <AnnouncerProvider>
       <LiveUpdatesProvider>
@@ -72,13 +75,14 @@ export function AppLayout() {
                   </Suspense>
                 )}
                 <LiveIndicator />
+                <ModeToggle />
               </div>
             </div>
           </header>
           <main id="main-content" tabIndex={-1} className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 focus:outline-none sm:px-6">
             <Outlet />
           </main>
-          <Toaster position="bottom-right" richColors closeButton />
+          <Toaster position="bottom-right" theme={resolvedTheme} richColors closeButton />
         </div>
       </LiveUpdatesProvider>
     </AnnouncerProvider>
