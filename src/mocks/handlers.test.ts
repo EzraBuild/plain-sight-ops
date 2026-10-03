@@ -8,7 +8,9 @@ import {
   incidentEventSchema,
   incidentListResponseSchema,
   incidentSchema,
+  serviceListResponseSchema,
   updateStatusResponseSchema,
+  userListResponseSchema,
   type Incident,
   type IncidentEvent,
 } from '@/api/schemas';
@@ -285,9 +287,8 @@ describe('PATCH /api/incidents/:id/status', () => {
     await api(`/incidents/${incident.id}/status`, { method: 'PATCH', json: { status: 'acknowledged' } });
     unsubscribe();
 
-    expect(events).toEqual([
-      expect.objectContaining({ type: 'incident.updated', incident: expect.objectContaining({ id: incident.id }) }),
-    ]);
+    expect(events).toHaveLength(1);
+    expect(events[0]).toMatchObject({ type: 'incident.updated', incident: { id: incident.id } });
   });
 });
 
@@ -337,8 +338,8 @@ describe('POST /api/incidents/:id/notes', () => {
 
 describe('reference data', () => {
   it('lists users and services', async () => {
-    const users = await (await api('/users')).json();
-    const services = await (await api('/services')).json();
+    const users = userListResponseSchema.parse(await (await api('/users')).json());
+    const services = serviceListResponseSchema.parse(await (await api('/services')).json());
     expect(users.items).toEqual(expect.arrayContaining([{ id: 'usr-12', name: 'Maya Chen', email: 'maya@example.com' }]));
     expect(services.items).toEqual(expect.arrayContaining(['payments-api', 'checkout-web', 'identity-service']));
   });

@@ -1,7 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { ArrowLeft, CircleAlert } from 'lucide-react';
-import { useCallback, useEffect, useRef } from 'react';
-import { useForm } from 'react-hook-form';
+import { useCallback, useEffect, useRef, type FormEvent } from 'react';
+import { useForm, useWatch, type SubmitErrorHandler, type SubmitHandler } from 'react-hook-form';
 import { Link, useLocation, useNavigate } from 'react-router';
 import { toast } from 'sonner';
 import { getErrorMessage, isApiError } from '@/api/errors';
@@ -21,6 +21,8 @@ import {
   createIncidentFormSchema,
   EMPTY_CREATE_INCIDENT_FORM,
   SEVERITY_DESCRIPTIONS,
+  type CreateIncidentFormOutput,
+  type CreateIncidentFormValues,
 } from './create-incident-form';
 
 const { title: TITLE_LIMITS, description: DESCRIPTION_LIMITS } = INCIDENT_FIELD_LIMITS;
@@ -45,7 +47,7 @@ export function CreateIncidentPage() {
     handleSubmit,
     setError,
     setFocus,
-    watch,
+    control,
     formState: { errors },
   } = useForm({
     resolver: zodResolver(createIncidentFormSchema),
@@ -65,35 +67,39 @@ export function CreateIncidentPage() {
     [setFocus],
   );
 
-  const onSubmit = handleSubmit(
-    (input) => {
-      if (isSubmitting.current) return;
-      isSubmitting.current = true;
-      const payload = JSON.stringify(input);
-      if (attempt.current?.payload !== payload) attempt.current = { payload, key: createId() };
+  const submitValid: SubmitHandler<CreateIncidentFormOutput> = (input) => {
+    if (isSubmitting.current) return;
+    isSubmitting.current = true;
+    const payload = JSON.stringify(input);
+    if (attempt.current?.payload !== payload) attempt.current = { payload, key: createId() };
 
-      createIncident.mutate(
-        { input, idempotencyKey: attempt.current.key },
-        {
-          onSuccess: (incident) => {
-            toast.success(`${incident.id} created`, { description: incident.title });
-            navigate({ pathname: `/incidents/${incident.id}`, search });
-          },
-          onError: (error) => {
-            const fieldErrors = isApiError(error) ? error.fieldErrors : undefined;
-            for (const field of CREATE_INCIDENT_FIELDS) {
-              const message = fieldErrors?.[field]?.[0];
-              if (message) setError(field, { type: 'server', message });
-            }
-          },
-          onSettled: () => {
-            isSubmitting.current = false;
-          },
+    createIncident.mutate(
+      { input, idempotencyKey: attempt.current.key },
+      {
+        onSuccess: (incident) => {
+          toast.success(`${incident.id} created`, { description: incident.title });
+          void navigate({ pathname: `/incidents/${incident.id}`, search });
         },
-      );
-    },
-    (invalidFields) => focusFirstInvalid((field) => Boolean(invalidFields[field])),
-  );
+        onError: (error) => {
+          const fieldErrors = isApiError(error) ? error.fieldErrors : undefined;
+          for (const field of CREATE_INCIDENT_FIELDS) {
+            const message = fieldErrors?.[field]?.[0];
+            if (message) setError(field, { type: 'server', message });
+          }
+        },
+        onSettled: () => {
+          isSubmitting.current = false;
+        },
+      },
+    );
+  };
+
+  const submitInvalid: SubmitErrorHandler<CreateIncidentFormValues> = (invalidFields) =>
+    focusFirstInvalid((field) => Boolean(invalidFields[field]));
+
+  // handleSubmit is called inside the event rather than during render, so the
+  // handlers above (which use refs) only ever run in response to a submit.
+  const onSubmit = (event: FormEvent<HTMLFormElement>) => handleSubmit(submitValid, submitInvalid)(event);
 
   // After a failed submit, move focus to the first field the server rejected,
   // or to the error summary. This runs after render because the inputs are
@@ -106,8 +112,8 @@ export function CreateIncidentPage() {
   }, [isError, submitError, submittedAt, focusFirstInvalid]);
 
   const listLink = { pathname: '/incidents', search };
-  const titleLength = watch('title').length;
-  const descriptionLength = watch('description').length;
+  const titleLength = useWatch({ control, name: 'title' }).length;
+  const descriptionLength = useWatch({ control, name: 'description' }).length;
   const showServerError = isError && !(isApiError(submitError) && submitError.fieldErrors);
 
   return (
@@ -134,7 +140,7 @@ export function CreateIncidentPage() {
         </div>
       )}
 
-      <form onSubmit={onSubmit} noValidate className="mt-6 rounded-lg border bg-card p-6">
+      <form onSubmit={(event) => void onSubmit(event)} noValidate className="mt-6 rounded-lg border bg-card p-6">
         <fieldset disabled={createIncident.isPending} className="space-y-6">
           <legend className="sr-only">Incident details</legend>
 
@@ -172,7 +178,6 @@ export function CreateIncidentPage() {
                     type="radio"
                     value={severity}
                     {...register('severity')}
-                    aria-invalid={errors.severity ? true : undefined}
                     className={cn('mt-0.5 size-4 accent-primary', focusRing)}
                   />
                   <span>

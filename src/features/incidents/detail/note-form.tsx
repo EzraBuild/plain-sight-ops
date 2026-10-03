@@ -51,7 +51,7 @@ export function NoteForm({ incidentId }: { incidentId: string }) {
     (saveFailed ? "Your note wasn't saved. Your text is still here, so you can try again." : undefined);
 
   return (
-    <form onSubmit={submit} noValidate className="space-y-2">
+    <form onSubmit={(event) => void submit(event)} noValidate className="space-y-2">
       <Field id={`note-${incidentId}`} label="Add a note" hint="Plain text. Press Ctrl+Enter to add it." error={error} required>
         {(control) => (
           <Textarea

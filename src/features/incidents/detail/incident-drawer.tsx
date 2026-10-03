@@ -30,7 +30,7 @@ export function IncidentDrawer() {
         key={detail.data.id}
         incident={detail.data}
         refreshFailed={detail.isError}
-        onRetry={() => detail.refetch()}
+        onRetry={() => void detail.refetch()}
       />
     );
   } else if (detail.isError) {
@@ -48,7 +48,7 @@ export function IncidentDrawer() {
                 <Button>Back to incidents</Button>
               </SheetClose>
             ) : (
-              <Button onClick={() => detail.refetch()}>
+              <Button onClick={() => void detail.refetch()}>
                 <RefreshCw className="size-4" aria-hidden />
                 Try again
               </Button>
@@ -115,7 +115,7 @@ function DrawerShell({ incidentId, children }: { incidentId: string; children: R
     <Sheet
       open
       onOpenChange={(open) => {
-        if (!open) navigate({ pathname: '/incidents', search });
+        if (!open) void navigate({ pathname: '/incidents', search });
       }}
     >
       <SheetContent aria-describedby={undefined} onCloseAutoFocus={returnFocus}>
