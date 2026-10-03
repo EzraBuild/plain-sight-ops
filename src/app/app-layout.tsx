@@ -1,8 +1,8 @@
-import { Radio } from 'lucide-react';
 import { lazy, Suspense } from 'react';
 import { Link, NavLink, Outlet } from 'react-router';
 import { Toaster } from 'sonner';
 import { AnnouncerProvider } from '@/components/announcer';
+import { LogoMark } from '@/components/logo';
 import { ModeToggle } from '@/components/mode-toggle';
 import { useTheme } from '@/components/theme';
 import { focusRing } from '@/components/ui/button';
@@ -51,7 +51,7 @@ export function AppLayout() {
                 to="/incidents"
                 className={cn('flex items-center gap-2 rounded-sm font-medium text-foreground', focusRing)}
               >
-                <Radio className="size-5 text-foreground" aria-hidden />
+                <LogoMark className="size-5" />
                 AtlasOps
               </Link>
               <nav aria-label="Main">
