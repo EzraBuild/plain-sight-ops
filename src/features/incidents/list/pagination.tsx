@@ -37,7 +37,7 @@ export function Pagination({ page, pageSize, total, totalPages, onChange }: Pagi
             id="page-size"
             value={pageSize}
             onChange={(event) => onChange({ pageSize: Number(event.target.value) })}
-            className="w-20"
+            className="w-auto"
           >
             {PAGE_SIZE_OPTIONS.map((size) => (
               <option key={size} value={size}>
