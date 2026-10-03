@@ -32,6 +32,9 @@ Main workflows:
 - **Work an incident.** Open it in a side panel over the list, move it through the status workflow, assign
   or reassign it, and add notes. Changes show up immediately and roll back with an explanation if the server
   rejects them.
+- **Change many at once.** Tick incidents (or press X on one) and change their status or assignee together.
+  Every row updates immediately and rolls back on its own if the server rejects it. One toast sums up the
+  result, with a Retry button for anything that failed.
 - **Report an incident.** A validated form that can't be submitted twice and keeps your input if saving
   fails.
 
@@ -119,7 +122,7 @@ src/
     reference-data/  Users and services queries
   components/        App-wide UI: buttons, form controls, side sheet, feedback states, announcer
   app/               Routes, layout, providers, error pages, dev-only mock API controls
-  lib/               Query client, formatting, hooks, ids, the simulated session
+  lib/               Query client, formatting, hooks, ids, a request limiter, the simulated session
   mocks/             MSW handlers, in-memory store, seed generator, failure simulation
   test/              Test setup and helpers
 docs/API.md          Mock API reference
@@ -268,6 +271,14 @@ borders instead of shadows, and near-square corners.
 
 7. **No global state library.** See [State ownership](#state-ownership).
 
+8. **Bulk changes reuse the single-incident mutations instead of a bulk endpoint.** The API has no bulk
+   endpoint, and adding one to the mock would mean designing a backend the brief doesn't ask for. So a bulk
+   change runs one status or assignee mutation per incident, built from the same options as the detail panel:
+   each gets its optimistic update straight away, its own version check, its own rollback, and the same
+   per-incident scope that keeps it in line with edits made in the panel. A limiter keeps at most four
+   requests in flight, the batch reports one toast instead of one per incident, and it refetches once at the
+   end. The cost is one request per incident, which a real bulk endpoint would avoid.
+
 Version choices: MSW is pinned to 2.15 because 3.0 was days old when the project started. TypeScript stays on
 6.0, the newest release the wider tooling (such as typescript-eslint) supports, rather than the new native 7.0
 compiler. React Router 7 is used rather than 8 because it is still maintained and its API is stable and well
@@ -366,7 +377,7 @@ backend wouldn't include it.
 npm test
 ```
 
-114 tests in 14 files, all deterministic: seeded data, no latency and no random failures. Slow or failing
+123 tests in 16 files, all deterministic: seeded data, no latency and no random failures. Slow or failing
 responses are set up per test.
 
 **CI.** GitHub Actions (`.github/workflows/ci.yml`) runs lint, typecheck, tests, the contrast check and the
