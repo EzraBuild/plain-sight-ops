@@ -89,7 +89,11 @@ Copy `.env.example` to `.env.local` to override defaults. No secrets are needed.
 
 The app is a static site on Vercel. `vercel.json` sends every path to `index.html` (so deep links work),
 caches hashed assets for a year, never caches the service worker, and sets a Content Security Policy and other
-security headers. To deploy from `main` (the Vercel CLI must be logged in and linked to the project):
+security headers.
+
+Vercel is connected to the GitHub repository: every pull request gets its own preview deployment, and every
+merge to `main` deploys to production automatically. Previews require a Vercel login; production is public.
+To deploy by hand instead (the Vercel CLI must be logged in and linked to the project):
 
 ```bash
 npx vercel deploy --prod
@@ -407,8 +411,6 @@ but not on a real device.
 - No Prettier. Formatting is consistent but not enforced by a tool.
 - The 83-step QA run in Chrome isn't part of the repository or CI yet.
 - The current user is hard-coded, because authentication is out of scope.
-- Deploys run from the Vercel CLI; the project isn't connected to the GitHub repository, so pull requests don't
-  get automatic preview deployments.
 
 **What I would do next**
 1. Make the CI check required before merging, and add Prettier.
