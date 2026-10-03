@@ -51,6 +51,7 @@ It comes in light and dark themes, plus a System option that follows your operat
 | Sonner, Lucide | Accessible toasts; tree-shaken icons. |
 | MSW 2 | The mock API, shared by the browser, the hook tests and the integration tests. |
 | Vitest, Testing Library, user-event, axe-core | Tests that drive the real app like a user and check accessibility. |
+| ESLint | Type-aware TypeScript rules, React Hooks rules and accessibility rules (jsx-a11y). |
 
 ## 2. Setup
 
@@ -69,6 +70,7 @@ Other scripts:
 | Command | What it does |
 |---|---|
 | `npm run typecheck` | Run the TypeScript compiler without emitting |
+| `npm run lint` | Run ESLint; any warning fails it |
 | `npm run test:watch` | Run tests in watch mode |
 | `npm run check:contrast` | Check the UI's color pairs against WCAG AA |
 
@@ -339,6 +341,8 @@ backend wouldn't include it.
   showing, with zero violations.
 - Tests query by role and accessible name, so mislabelled controls fail them. That is how two buttons that were
   both named "Severity" were found.
+- ESLint runs eslint-plugin-jsx-a11y on every change. It caught `aria-invalid` on the severity radio buttons,
+  which ARIA doesn't support there; the error is linked to the group instead.
 - The deployed app was also checked in Chrome.
 
 **Known limitations**
@@ -352,8 +356,11 @@ backend wouldn't include it.
 npm test
 ```
 
-104 tests in 13 files, all deterministic: seeded data, no latency and no random failures. Slow or failing
+106 tests in 13 files, all deterministic: seeded data, no latency and no random failures. Slow or failing
 responses are set up per test.
+
+**CI.** GitHub Actions (`.github/workflows/ci.yml`) runs lint, typecheck, tests, the contrast check and the
+build on every pull request and every push to `main`.
 
 | Level | Covers | Files |
 |---|---|---|
@@ -377,7 +384,9 @@ such as two changes in flight at once.
 
 **Not covered:**
 - Behavior that only exists in a real browser: the service worker, the live-update stream end to end, layout
-  at different widths, and real color rendering. The deployed app was checked in Chrome instead.
+  at different widths, and real color rendering. These were checked instead by a scripted 83-step QA run in
+  Chrome against the deployed app, which passes. That run found one real bug, since fixed: a change made in
+  the first second after opening an incident didn't show instantly.
 - There are no end-to-end, visual regression or performance tests.
 
 ## 8. Incomplete work
@@ -395,17 +404,16 @@ but not on a real device.
   across a full table. Test timeouts were raised to match.
 
 **Shortcuts**
-- No ESLint or Prettier configuration. Strict TypeScript is the only automated code check.
-- No CI workflow yet.
+- No Prettier. Formatting is consistent but not enforced by a tool.
+- The 83-step QA run in Chrome isn't part of the repository or CI yet.
 - The current user is hard-coded, because authentication is out of scope.
 - Deploys run from the Vercel CLI; the project isn't connected to the GitHub repository, so pull requests don't
   get automatic preview deployments.
 
 **What I would do next**
-1. Add ESLint (typescript-eslint, React Hooks rules) and Prettier, and a CI workflow that runs typecheck, tests,
-   build and the contrast check on every pull request.
-2. Add Playwright tests against preview deployments for the service worker, live updates and phone-sized
-   viewports.
+1. Make the CI check required before merging, and add Prettier.
+2. Turn the QA run into Playwright tests in CI, run against preview deployments, to cover the service worker,
+   live updates and phone-sized viewports on every change.
 3. Test with NVDA and VoiceOver.
 4. Persist mock data in IndexedDB so changes survive a reload.
 5. Profile the list at 100 rows per page with the React Profiler.
