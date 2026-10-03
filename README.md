@@ -27,6 +27,8 @@ Main workflows:
 
 - **Find incidents.** Search by ID, title, service or assignee; filter by status, severity and service; sort
   and page through results. The whole view lives in the URL, so it can be shared and the back button works.
+- **Save views.** Four suggested views, plus your own named ones, bring back a set of filters and a sort in
+  one click. Saved views are kept in the browser.
 - **Work an incident.** Open it in a side panel over the list, move it through the status workflow, assign
   or reassign it, and add notes. Changes show up immediately and roll back with an explanation if the server
   rejects them.
@@ -166,6 +168,7 @@ All server state goes through TanStack Query.
 | Form state | React Hook Form | Create form, note box |
 | Local component state | `useState` | Search text before the debounce, the picked assignee before Save, popover open state |
 | Shared client state | React context and one external store | Live connection status and events, screen reader announcer, mock API settings |
+| Browser storage | `localStorage` | Theme, saved views (read through `useSyncExternalStore`), mock API settings |
 
 There is no global state library. Almost all state is server state or URL state, and the shared client state
 that remains is small and has one writer each.
@@ -179,6 +182,9 @@ that remains is small and has one writer each.
   so the back button steps through them.
 - Any change except paging returns to page 1. A link to a page past the end moves to the last page.
 - Links into the detail panel carry the list's query string, so closing the panel restores the exact view.
+- A saved view stores the same query string, without the page, in `localStorage`. It is read back through the
+  same lenient parser, because stored data is no more trustworthy than a URL: another tab, an older version or
+  a hand edit can leave anything there. Other tabs pick up changes through the `storage` event.
 
 ### Forms
 
@@ -360,7 +366,7 @@ backend wouldn't include it.
 npm test
 ```
 
-106 tests in 13 files, all deterministic: seeded data, no latency and no random failures. Slow or failing
+114 tests in 14 files, all deterministic: seeded data, no latency and no random failures. Slow or failing
 responses are set up per test.
 
 **CI.** GitHub Actions (`.github/workflows/ci.yml`) runs lint, typecheck, tests, the contrast check and the
