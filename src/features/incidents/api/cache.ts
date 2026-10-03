@@ -30,6 +30,19 @@ export function updateCachedIncident(
   });
 }
 
+/**
+ * The detail view can render from a list copy while its own request is in
+ * flight. That copy is placeholder data, not a cache entry, so an optimistic
+ * change made in that window would only reach the lists and the open panel
+ * wouldn't show it until the server answered. Seeding the detail entry from
+ * the list copy first makes the change show up everywhere at once.
+ */
+export function primeDetailFromList(queryClient: QueryClient, id: string): void {
+  if (queryClient.getQueryData(incidentKeys.detail(id))) return;
+  const fromList = findIncidentInLists(queryClient, id);
+  if (fromList) queryClient.setQueryData(incidentKeys.detail(id), fromList);
+}
+
 /** True while any status, assignee or note change to this incident is in flight. */
 export function hasPendingChanges(queryClient: QueryClient, id: string, { excludingOne = false } = {}): boolean {
   return queryClient.isMutating({ mutationKey: incidentKeys.detail(id) }) > (excludingOne ? 1 : 0);

@@ -13,7 +13,7 @@ import type { IncidentStatus } from '@/domain/incident';
 import { createId } from '@/lib/id';
 import { shouldRetry } from '@/lib/query-client';
 import { CURRENT_USER } from '@/lib/session';
-import { getCachedIncident, reconcileIncident, updateCachedIncident } from './cache';
+import { getCachedIncident, primeDetailFromList, reconcileIncident, updateCachedIncident } from './cache';
 import { incidentKeys } from './query-keys';
 
 const OPTIMISTIC_NOTE_PREFIX = 'optimistic-';
@@ -50,6 +50,7 @@ export function useUpdateIncidentStatus(incidentId: string) {
 
     onMutate: async ({ status }) => {
       await queryClient.cancelQueries({ queryKey: incidentKeys.all });
+      primeDetailFromList(queryClient, incidentId);
       const previous = getCachedIncident(queryClient, incidentId)?.status;
       updateCachedIncident(queryClient, incidentId, (incident) => ({ ...incident, status }));
       return { previous };
@@ -85,6 +86,7 @@ export function useAssignIncident(incidentId: string) {
 
     onMutate: async ({ assignee }) => {
       await queryClient.cancelQueries({ queryKey: incidentKeys.all });
+      primeDetailFromList(queryClient, incidentId);
       const incident = getCachedIncident(queryClient, incidentId);
       updateCachedIncident(queryClient, incidentId, (current) => ({ ...current, assignee }));
       return incident ? { previous: incident.assignee } : undefined;
@@ -130,6 +132,7 @@ export function useAddNote(incidentId: string) {
 
     onMutate: async ({ message }) => {
       await queryClient.cancelQueries({ queryKey: incidentKeys.detail(incidentId) });
+      primeDetailFromList(queryClient, incidentId);
       const note: IncidentNote = {
         id: `${OPTIMISTIC_NOTE_PREFIX}${createId()}`,
         incidentId,

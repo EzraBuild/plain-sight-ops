@@ -1,3 +1,4 @@
+import type { QueryClient } from '@tanstack/react-query';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { delay, http, HttpResponse } from 'msw';
 import { describe, expect, it } from 'vitest';
@@ -47,6 +48,60 @@ async function renderIncident(incidentId: string) {
   await waitFor(() => expect(hook.result.current.detail.isSuccess).toBe(true));
   return { ...hook, queryClient };
 }
+
+describe('changes made while the detail request is still loading', () => {
+  /**
+   * Opens an incident from list data, with its own detail request held back
+   * for a second. The detail and the mutations live in separate components,
+   * as in the app, so a mutation re-rendering itself doesn't re-render the view.
+   */
+  async function renderFromList(status: IncidentStatus) {
+    const incident = await findIncident(status);
+    server.use(
+      http.get('/api/incidents/:incidentId', async () => {
+        await delay(1000);
+      }),
+    );
+    const { wrapper, queryClient } = createQueryWrapper();
+    const listQuery = { ...DEFAULT_LIST_QUERY, q: incident.id };
+    queryClient.setQueryData(incidentKeys.list(listQuery), await fetchIncidents(listQuery));
+
+    const view = renderHook(() => useIncidentDetail(incident.id), { wrapper });
+    const controls = renderHook(
+      () => ({ updateStatus: useUpdateIncidentStatus(incident.id), addNote: useAddNote(incident.id) }),
+      { wrapper },
+    );
+    expect(view.result.current.isPlaceholderData).toBe(true);
+    return { view, controls, queryClient };
+  }
+
+  /** Lets in-flight requests finish so they can't change the next test's data. */
+  async function settle(queryClient: QueryClient) {
+    await waitFor(() => expect(queryClient.isMutating() + queryClient.isFetching()).toBe(0));
+  }
+
+  it('shows a status change straight away', async () => {
+    slowDown('patch', '/api/incidents/:incidentId/status', 1000);
+    const { view, controls, queryClient } = await renderFromList('triggered');
+
+    act(() => controls.result.current.updateStatus.mutate({ status: 'acknowledged' }));
+
+    await waitFor(() => expect(view.result.current.data?.status).toBe('acknowledged'));
+    expect(controls.result.current.updateStatus.isPending).toBe(true);
+    await settle(queryClient);
+  });
+
+  it('shows a new note straight away', async () => {
+    slowDown('post', '/api/incidents/:incidentId/notes', 1000);
+    const { view, controls, queryClient } = await renderFromList('investigating');
+
+    act(() => controls.result.current.addNote.mutate({ message: 'Checking the load balancer.' }));
+
+    await waitFor(() => expect(view.result.current.data?.notes.at(-1)?.message).toBe('Checking the load balancer.'));
+    expect(controls.result.current.addNote.isPending).toBe(true);
+    await settle(queryClient);
+  });
+});
 
 describe('useUpdateIncidentStatus', () => {
   it('shows the new status before the server answers, then adopts the server version', async () => {
