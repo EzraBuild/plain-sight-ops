@@ -126,7 +126,7 @@ export function IncidentListPage() {
         icon={CircleAlert}
         title="Couldn't load incidents"
         action={
-          <Button onClick={() => refetch()}>
+          <Button onClick={() => void refetch()}>
             <RefreshCw className="size-4" aria-hidden />
             Try again
           </Button>
@@ -249,7 +249,7 @@ export function IncidentListPage() {
         {isError && data && (
           <Notice tone="warning" role="alert">
             <p>Couldn&apos;t refresh the list. Showing the last results that loaded.</p>
-            <Button size="sm" onClick={() => refetch()}>
+            <Button size="sm" onClick={() => void refetch()}>
               Try again
             </Button>
           </Notice>

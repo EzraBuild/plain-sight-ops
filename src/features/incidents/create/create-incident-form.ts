@@ -17,6 +17,7 @@ export const createIncidentFormSchema = z.object({
 });
 
 export type CreateIncidentFormValues = z.input<typeof createIncidentFormSchema>;
+export type CreateIncidentFormOutput = z.output<typeof createIncidentFormSchema>;
 
 /** In display order, which is also the order focus moves through errors. */
 export const CREATE_INCIDENT_FIELDS = [

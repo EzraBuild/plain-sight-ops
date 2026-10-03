@@ -24,8 +24,8 @@ export function Select({ className, ...props }: ComponentProps<'select'>) {
   return <select className={cn(controlBase, 'h-9 pr-8', className)} {...props} />;
 }
 
-export function Label({ className, ...props }: ComponentProps<'label'>) {
-  return <label className={cn('block text-sm font-medium text-foreground', className)} {...props} />;
+export function Label({ className, htmlFor, ...props }: ComponentProps<'label'>) {
+  return <label htmlFor={htmlFor} className={cn('block text-sm font-medium text-foreground', className)} {...props} />;
 }
 
 export function FieldError({ id, children }: { id: string; children?: ReactNode }) {

@@ -16,12 +16,13 @@ import { SeverityBadge, StatusBadge } from '../components/badges';
 import { AssigneeName, RelativeTime } from '../components/people';
 import { SORT_FIELD_LABELS, sortOrderLabel } from '../labels';
 
-/** Up/Down arrows move focus between the incident links. */
-function moveBetweenRows(event: KeyboardEvent<HTMLElement>) {
+/** Up/Down arrows on an incident link move focus to the next or previous incident. */
+function moveBetweenRows(event: KeyboardEvent<HTMLAnchorElement>) {
   if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
-  const links = Array.from(event.currentTarget.querySelectorAll<HTMLAnchorElement>('a[data-incident-id]'));
-  const index = links.findIndex((link) => link === document.activeElement);
-  if (index === -1) return;
+  const list = event.currentTarget.closest('tbody, ul');
+  if (!list) return;
+  const links = Array.from(list.querySelectorAll<HTMLAnchorElement>('a[data-incident-id]'));
+  const index = links.indexOf(event.currentTarget);
   event.preventDefault();
   links[index + (event.key === 'ArrowDown' ? 1 : -1)]?.focus();
 }
@@ -101,7 +102,7 @@ const IncidentRow = memo(function IncidentRow({
         // Let the link handle its own clicks, and don't hijack text selection.
         if (event.target instanceof Element && event.target.closest('a')) return;
         if (window.getSelection()?.toString()) return;
-        navigate(to);
+        void navigate(to);
       }}
       className={cn('cursor-pointer transition-colors hover:bg-muted', isActive && 'bg-muted')}
     >
@@ -114,6 +115,7 @@ const IncidentRow = memo(function IncidentRow({
           to={to}
           data-incident-id={incident.id}
           aria-current={isActive ? 'true' : undefined}
+          onKeyDown={moveBetweenRows}
           className={cn('rounded-sm font-medium text-foreground underline-offset-4 hover:underline', focusRing)}
         >
           {incident.title}
@@ -173,7 +175,7 @@ export function IncidentTable({ incidents, query, activeId, linkSearch, onSort }
             </SortableHeader>
           </tr>
         </thead>
-        <tbody className="divide-y" onKeyDown={moveBetweenRows}>
+        <tbody className="divide-y">
           {incidents.map((incident) => (
             <IncidentRow
               key={incident.id}
@@ -190,7 +192,7 @@ export function IncidentTable({ incidents, query, activeId, linkSearch, onSort }
 
 export function IncidentCards({ incidents, activeId, linkSearch }: Omit<ResultsProps, 'query' | 'onSort'>) {
   return (
-    <ul aria-label="Incidents" className="divide-y" onKeyDown={moveBetweenRows}>
+    <ul aria-label="Incidents" className="divide-y">
       {incidents.map((incident) => {
         const isActive = incident.id === activeId;
         return (
@@ -199,6 +201,7 @@ export function IncidentCards({ incidents, activeId, linkSearch }: Omit<ResultsP
               to={incidentPath(incident.id, linkSearch)}
               data-incident-id={incident.id}
               aria-current={isActive ? 'true' : undefined}
+              onKeyDown={moveBetweenRows}
               className={cn('rounded-sm font-medium text-foreground after:absolute after:inset-0', focusRing)}
             >
               {incident.title}

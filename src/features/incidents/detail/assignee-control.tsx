@@ -96,7 +96,7 @@ export function AssigneeControl({ incident }: { incident: Incident }) {
       {users.isError && (
         <p className="text-xs text-error">
           Couldn&apos;t load the list of people.{' '}
-          <button type="button" className="underline" onClick={() => users.refetch()}>
+          <button type="button" className="underline" onClick={() => void users.refetch()}>
             Try again
           </button>
         </p>
