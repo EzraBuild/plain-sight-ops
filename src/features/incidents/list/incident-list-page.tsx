@@ -28,7 +28,9 @@ import { FilterMenu, type FilterOption } from './filter-menu';
 import { IncidentCards, IncidentTable, ResultsSkeleton } from './incident-results';
 import { Pagination } from './pagination';
 import { SearchField } from './search-field';
+import { toViewQuery } from './saved-views';
 import { CLEARED_FILTERS, hasActiveFilters, useListQuery } from './use-list-query';
+import { ViewsMenu } from './views-menu';
 
 const STATUS_OPTIONS: FilterOption<(typeof INCIDENT_STATUSES)[number]>[] = INCIDENT_STATUSES.map((status) => ({
   value: status,
@@ -173,10 +175,13 @@ export function IncidentListPage() {
               )}
             </div>
           </div>
-          <Link to={{ pathname: '/incidents/new', search }} className={buttonClasses({ variant: 'primary' })}>
-            <Plus className="size-4" aria-hidden />
-            New incident
-          </Link>
+          <div className="flex min-w-0 items-center gap-2">
+            <ViewsMenu query={toViewQuery(query)} onApply={(view) => updateQuery(view)} />
+            <Link to={{ pathname: '/incidents/new', search }} className={buttonClasses({ variant: 'primary' })}>
+              <Plus className="size-4" aria-hidden />
+              New incident
+            </Link>
+          </div>
         </div>
 
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
