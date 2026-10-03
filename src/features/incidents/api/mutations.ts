@@ -6,10 +6,11 @@
  * holds the optimistic value. Two overlapping changes (say, a status change
  * and a reassignment) therefore can't undo each other.
  */
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { mutationOptions, useMutation, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { addIncidentNote, assignIncident, createIncident, updateIncidentStatus } from '@/api/endpoints';
 import type { CreateIncidentRequest, Incident, IncidentNote, UserSummary } from '@/api/schemas';
 import type { IncidentStatus } from '@/domain/incident';
+import type { Limiter } from '@/lib/async';
 import { createId } from '@/lib/id';
 import { shouldRetry } from '@/lib/query-client';
 import { CURRENT_USER } from '@/lib/session';
@@ -30,23 +31,34 @@ export function isOptimisticNote(note: IncidentNote): boolean {
  */
 const incidentScope = (incidentId: string) => ({ id: `incident:${incidentId}` });
 
-const cachedVersion = (queryClient: ReturnType<typeof useQueryClient>, incidentId: string) =>
+const cachedVersion = (queryClient: QueryClient, incidentId: string) =>
   getCachedIncident(queryClient, incidentId)?.version;
 
 /** A response may arrive after a newer real-time event; never move backwards. */
 const isAtLeastAsNew = (version: number, incident: Incident) => version >= incident.version;
 
-const sameUser = (a: UserSummary | null, b: UserSummary | null) => (a?.id ?? null) === (b?.id ?? null);
+export const sameUser = (a: UserSummary | null, b: UserSummary | null) => (a?.id ?? null) === (b?.id ?? null);
 
-export function useUpdateIncidentStatus(incidentId: string) {
-  const queryClient = useQueryClient();
+export interface IncidentChangeSettings {
+  /**
+   * Part of a bulk change. The batch caps how many requests run at once with
+   * `limit`, reports the outcome once, and refetches once at the end, so the
+   * single change skips its own error toast and refetch.
+   */
+  batch?: { limit: Limiter };
+}
 
-  return useMutation({
+const runNow: Limiter = (task) => task();
+
+export function statusChangeOptions(queryClient: QueryClient, incidentId: string, { batch }: IncidentChangeSettings = {}) {
+  const limit = batch?.limit ?? runNow;
+  return mutationOptions({
     mutationKey: [...incidentKeys.detail(incidentId), 'status'],
     scope: incidentScope(incidentId),
-    meta: { errorTitle: "Couldn't update the status" },
+    meta: batch ? undefined : { errorTitle: "Couldn't update the status" },
+    // The version is read when the request starts, not when it was queued.
     mutationFn: ({ status }: { status: IncidentStatus }) =>
-      updateIncidentStatus(incidentId, { status, version: cachedVersion(queryClient, incidentId) }),
+      limit(() => updateIncidentStatus(incidentId, { status, version: cachedVersion(queryClient, incidentId) })),
 
     onMutate: async ({ status }) => {
       await queryClient.cancelQueries({ queryKey: incidentKeys.all });
@@ -70,19 +82,25 @@ export function useUpdateIncidentStatus(incidentId: string) {
       );
     },
 
-    onSettled: () => reconcileIncident(queryClient, incidentId),
+    onSettled: batch ? undefined : () => reconcileIncident(queryClient, incidentId),
   });
 }
 
-export function useAssignIncident(incidentId: string) {
+export function useUpdateIncidentStatus(incidentId: string) {
   const queryClient = useQueryClient();
+  return useMutation(statusChangeOptions(queryClient, incidentId));
+}
 
-  return useMutation({
+export function assigneeChangeOptions(queryClient: QueryClient, incidentId: string, { batch }: IncidentChangeSettings = {}) {
+  const limit = batch?.limit ?? runNow;
+  return mutationOptions({
     mutationKey: [...incidentKeys.detail(incidentId), 'assignee'],
     scope: incidentScope(incidentId),
-    meta: { errorTitle: "Couldn't change the assignee" },
+    meta: batch ? undefined : { errorTitle: "Couldn't change the assignee" },
     mutationFn: ({ assignee }: { assignee: UserSummary | null }) =>
-      assignIncident(incidentId, { assigneeId: assignee?.id ?? null, version: cachedVersion(queryClient, incidentId) }),
+      limit(() =>
+        assignIncident(incidentId, { assigneeId: assignee?.id ?? null, version: cachedVersion(queryClient, incidentId) }),
+      ),
 
     onMutate: async ({ assignee }) => {
       await queryClient.cancelQueries({ queryKey: incidentKeys.all });
@@ -106,8 +124,13 @@ export function useAssignIncident(incidentId: string) {
       );
     },
 
-    onSettled: () => reconcileIncident(queryClient, incidentId),
+    onSettled: batch ? undefined : () => reconcileIncident(queryClient, incidentId),
   });
+}
+
+export function useAssignIncident(incidentId: string) {
+  const queryClient = useQueryClient();
+  return useMutation(assigneeChangeOptions(queryClient, incidentId));
 }
 
 /** Swaps the optimistic note for the saved one, in place, without duplicating it. */
