@@ -17,6 +17,7 @@ describe('incident list', () => {
     expect(await screen.findByText('1,200 incidents')).toBeInTheDocument();
     expect(within(results).getAllByRole('row')).toHaveLength(26);
     expect(within(results).getAllByRole('columnheader').map((header) => header.textContent)).toEqual([
+      'Select all incidents on this page',
       'ID',
       'Title',
       'Severity',

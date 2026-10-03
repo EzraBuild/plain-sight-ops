@@ -1,8 +1,9 @@
+import { useQueryClient } from '@tanstack/react-query';
 import { CircleAlert, CircleCheck, Plus, RefreshCw, SearchX } from 'lucide-react';
-import { useEffect, useEffectEvent, useMemo, useState } from 'react';
+import { useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Link, Outlet, useLocation, useMatch } from 'react-router';
 import { getErrorMessage } from '@/api/errors';
-import type { IncidentEvent } from '@/api/schemas';
+import type { Incident, IncidentEvent } from '@/api/schemas';
 import { Button, buttonClasses } from '@/components/ui/button';
 import { EmptyState, Notice, Spinner } from '@/components/ui/feedback';
 import { Label, Select } from '@/components/ui/form-controls';
@@ -18,18 +19,23 @@ import { cn } from '@/lib/cn';
 import { formatNumber } from '@/lib/format';
 import { useMediaQuery } from '@/lib/hooks';
 import { CURRENT_USER } from '@/lib/session';
+import { planBulkChange, useBulkChange, type BulkChange } from '../api/bulk';
+import { getCachedIncident } from '../api/cache';
 import { useIncidents } from '../api/queries';
 import { loadIncidentDrawer } from '../detail/load-drawer';
 import { SeverityIcon, StatusIcon } from '../components/badges';
 import { SEVERITY_LABELS, SORT_FIELD_LABELS, sortOrderLabel, STATUS_LABELS } from '../labels';
 import { useLiveUpdates } from '../live-updates';
 import { ActiveFilters } from './active-filters';
+import { BulkActionBar } from './bulk-action-bar';
+import { reportBulkOutcome } from './bulk-outcome';
 import { FilterMenu, type FilterOption } from './filter-menu';
 import { IncidentCards, IncidentTable, ResultsSkeleton } from './incident-results';
 import { Pagination } from './pagination';
 import { SearchField } from './search-field';
 import { toViewQuery } from './saved-views';
 import { CLEARED_FILTERS, hasActiveFilters, useListQuery } from './use-list-query';
+import { useSelection } from './use-selection';
 import { ViewsMenu } from './views-menu';
 
 const STATUS_OPTIONS: FilterOption<(typeof INCIDENT_STATUSES)[number]>[] = INCIDENT_STATUSES.map((status) => ({
@@ -88,6 +94,39 @@ export function IncidentListPage() {
 
   const visibleIds = useMemo(() => new Set(data?.items.map((incident) => incident.id)), [data]);
   const missedUpdates = useMissedUpdates(visibleIds, search);
+
+  const queryClient = useQueryClient();
+  const pageIds = useMemo(() => data?.items.map((incident) => incident.id) ?? [], [data]);
+  const selection = useSelection(pageIds, search);
+  const selectedIncidents = useMemo(
+    () => data?.items.filter((incident) => selection.selected.has(incident.id)) ?? [],
+    [data, selection.selected],
+  );
+  const bulk = useBulkChange();
+  const showBulkBar = selectedIncidents.length > 0 || bulk.isRunning;
+
+  const runBulkChange = async (change: BulkChange, incidents: readonly Incident[]) => {
+    const { targets, skipped } = planBulkChange(incidents, change);
+    if (!targets.length) return;
+    const outcome = await bulk.run({ ids: targets.map((incident) => incident.id), change });
+    // Keep what failed selected, so it's easy to see and to try again.
+    selection.replace(outcome.failed.map(({ id }) => id));
+    reportBulkOutcome(change, outcome, skipped.length, () => {
+      // Retry against the latest data: the batch refetched when it finished.
+      const latest = outcome.failed.map(({ id }) => getCachedIncident(queryClient, id));
+      void runBulkChange(change, latest.filter((incident) => incident !== undefined));
+    });
+  };
+
+  // When the bar goes away (selection cleared or the change finished), focus
+  // would fall back to the page. Put it on the first checkbox instead.
+  const bulkBarWasShown = useRef(false);
+  useLayoutEffect(() => {
+    if (bulkBarWasShown.current && !showBulkBar && document.activeElement === document.body) {
+      document.querySelector<HTMLElement>('[data-select-all], [data-select-incident]')?.focus();
+    }
+    bulkBarWasShown.current = showBulkBar;
+  }, [showBulkBar]);
 
   useEffect(() => {
     if ('requestIdleCallback' in window) {
@@ -152,14 +191,24 @@ export function IncidentListPage() {
       </EmptyState>
     );
   } else {
-    const props = { incidents: data.items, activeId, linkSearch: search };
-    results = isDesktop ? <IncidentTable {...props} query={query} onSort={onSort} /> : <IncidentCards {...props} />;
+    const props = {
+      incidents: data.items,
+      activeId,
+      linkSearch: search,
+      selected: selection.selected,
+      onToggle: selection.toggle,
+    };
+    results = isDesktop ? (
+      <IncidentTable {...props} query={query} onSort={onSort} onToggleAll={selection.toggleAll} />
+    ) : (
+      <IncidentCards {...props} />
+    );
   }
 
   return (
     <>
       {!activeId && <title>Incidents | AtlasOps</title>}
-      <div className="space-y-4">
+      <div className={cn('space-y-4', showBulkBar && 'pb-20')}>
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
             <h1 className="text-2xl font-medium tracking-tight text-foreground">Incidents</h1>
@@ -280,6 +329,15 @@ export function IncidentListPage() {
           )}
         </section>
       </div>
+      {showBulkBar && (
+        <BulkActionBar
+          incidents={selectedIncidents}
+          isRunning={bulk.isRunning}
+          progress={bulk.progress}
+          onChange={(change) => void runBulkChange(change, selectedIncidents)}
+          onClear={() => selection.replace([])}
+        />
+      )}
       <Outlet />
     </>
   );
