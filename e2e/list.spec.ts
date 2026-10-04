@@ -14,11 +14,11 @@ test('keeps search, filters and paging in the URL across reloads', async ({ page
 
   await page.getByRole('searchbox', { name: 'Search incidents' }).fill('payments');
   await expect(page).toHaveURL(/\/incidents\?q=payments&status=triggered$/);
+  // The previous results stay on screen until the new ones arrive, so wait (with retries) until
+  // no row is left that doesn't match, rather than checking a snapshot of the rows.
   await expect(dataRows(page).first()).toBeVisible();
-  for (const row of await dataRows(page).all()) {
-    await expect(row).toContainText('Triggered');
-    await expect(row).toContainText(/payments/i);
-  }
+  await expect(dataRows(page).filter({ hasNotText: 'Triggered' })).toHaveCount(0);
+  await expect(dataRows(page).filter({ hasNotText: /payments/i })).toHaveCount(0);
 
   await page.reload();
   await expect(page.getByRole('searchbox', { name: 'Search incidents' })).toHaveValue('payments');
