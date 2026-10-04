@@ -32,9 +32,10 @@ function loadPersistedSettings(): Partial<MockSettings> {
   }
 }
 
-function persistSettings(settings: MockSettings): void {
+function persistSettings({ latency, failureRate, conflictRate, simulateActivity, role }: MockSettings): void {
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(settings));
+    // Being offline isn't saved: a reload should come back with a connection.
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ latency, failureRate, conflictRate, simulateActivity, role }));
   } catch {
     // Storage unavailable (private mode, quota). Settings just won't persist.
   }

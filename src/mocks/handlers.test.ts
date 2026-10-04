@@ -431,6 +431,13 @@ describe('roles', () => {
 });
 
 describe('failure injection', () => {
+  it('fails every request like a dropped network while offline', async () => {
+    configureMock({ offline: true });
+    await expect(api('/incidents')).rejects.toThrow();
+    configureMock({ offline: false });
+    expect((await api('/incidents')).status).toBe(200);
+  });
+
   it.each(['400', '404', '409', '500', '503'])('X-Mock-Failure: %s returns that status with a safe body', async (code) => {
     const response = await api('/incidents', { headers: { 'X-Mock-Failure': code } });
     expect(response.status).toBe(Number(code));
