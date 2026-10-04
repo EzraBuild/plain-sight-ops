@@ -32,6 +32,7 @@ It implements the contract from the assignment's `MOCK_API.md`. Additions are ma
 |---|---|---|
 | 400 | `VALIDATION_ERROR` | Invalid body or query parameter, unknown service or assignee |
 | 400 | `INVALID_STATUS_TRANSITION` | The workflow does not allow that status change |
+| 403 | `FORBIDDEN` | The signed-in user's role does not allow the change (see Roles) |
 | 404 | `INCIDENT_NOT_FOUND` | Unknown incident id |
 | 404 | `NOT_FOUND` | Unknown `/api/*` route |
 | 409 | `INCIDENT_VERSION_CONFLICT` | The request carried a stale `version`. The body includes `currentVersion`. |
@@ -46,7 +47,29 @@ It implements the contract from the assignment's `MOCK_API.md`. Additions are ma
 - `activity: IncidentActivity[]` *(extension)*: audit trail of `created`, `status_changed` and
   `assignee_changed` entries, each with the acting user and a timestamp. Notes stay in `notes`.
 
+## Roles
+
+The signed-in user has one of three roles. Every change is checked on the server, whatever the UI shows.
+
+| Action | Viewer | Responder | Admin |
+|---|---|---|---|
+| Read incidents | Yes | Yes | Yes |
+| Create an incident, add a note | No | Yes | Yes |
+| Change the status | No | Yes, except reopening | Yes |
+| Reopen a resolved incident | No | No | Yes |
+| Assign to yourself | No | Yes | Yes |
+| Assign to someone else, or unassign | No | No | Yes |
+| Bulk changes in the UI | No | No | Yes |
+
+The API has no bulk endpoint, so bulk changes are checked request by request like any other change. The rules
+live in `src/domain/permissions.ts`, shared by the UI and the mock server. In the demo the role is picked in the
+Mock API panel.
+
 ## Endpoints
+
+### GET /api/me
+
+The signed-in user and their role: `200 { "user": { id, name, email }, "role": "responder" }`.
 
 ### GET /api/incidents
 

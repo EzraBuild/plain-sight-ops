@@ -15,6 +15,7 @@ import {
   type IncidentSortField,
 } from '@/domain/incident';
 import { useServices } from '@/features/reference-data/queries';
+import { usePermissions } from '@/features/session/session';
 import { cn } from '@/lib/cn';
 import { formatNumber } from '@/lib/format';
 import { useMediaQuery } from '@/lib/hooks';
@@ -96,6 +97,7 @@ export function IncidentListPage() {
   const missedUpdates = useMissedUpdates(visibleIds, search);
 
   const queryClient = useQueryClient();
+  const permissions = usePermissions();
   const pageIds = useMemo(() => data?.items.map((incident) => incident.id) ?? [], [data]);
   const selection = useSelection(pageIds, search);
   const selectedIncidents = useMemo(
@@ -103,7 +105,7 @@ export function IncidentListPage() {
     [data, selection.selected],
   );
   const bulk = useBulkChange();
-  const showBulkBar = selectedIncidents.length > 0 || bulk.isRunning;
+  const showBulkBar = (permissions.canBulkChange && selectedIncidents.length > 0) || bulk.isRunning;
 
   const runBulkChange = async (change: BulkChange, incidents: readonly Incident[]) => {
     const { targets, skipped } = planBulkChange(incidents, change);
@@ -195,6 +197,7 @@ export function IncidentListPage() {
       incidents: data.items,
       activeId,
       linkSearch: search,
+      selectable: permissions.canBulkChange,
       selected: selection.selected,
       onToggle: selection.toggle,
     };
@@ -226,10 +229,12 @@ export function IncidentListPage() {
           </div>
           <div className="flex min-w-0 items-center gap-2">
             <ViewsMenu query={toViewQuery(query)} onApply={(view) => updateQuery(view)} />
-            <Link to={{ pathname: '/incidents/new', search }} className={buttonClasses({ variant: 'primary' })}>
-              <Plus className="size-4" aria-hidden />
-              New incident
-            </Link>
+            {permissions.canCreate && (
+              <Link to={{ pathname: '/incidents/new', search }} className={buttonClasses({ variant: 'primary' })}>
+                <Plus className="size-4" aria-hidden />
+                New incident
+              </Link>
+            )}
           </div>
         </div>
 
@@ -279,6 +284,12 @@ export function IncidentListPage() {
         </div>
 
         <ActiveFilters query={query} onChange={updateQuery} />
+
+        {permissions.role === 'viewer' && (
+          <Notice tone="info">
+            <p>You have view-only access: you can look at every incident, but not change them.</p>
+          </Notice>
+        )}
 
         {missedUpdates.missed > 0 && (
           <Notice tone="info">

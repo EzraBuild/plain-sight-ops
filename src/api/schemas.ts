@@ -12,6 +12,7 @@ import {
   INCIDENT_SEVERITIES,
   INCIDENT_STATUSES,
 } from '@/domain/incident';
+import { ROLES } from '@/domain/permissions';
 
 const isoDateTime = z.iso.datetime();
 
@@ -159,6 +160,13 @@ export type UserListResponse = z.infer<typeof userListResponseSchema>;
 export const serviceListResponseSchema = z.object({ items: z.array(z.string()) });
 export type ServiceListResponse = z.infer<typeof serviceListResponseSchema>;
 
+/** GET /api/me: who is signed in and what their role allows. */
+export const sessionSchema = z.object({
+  user: userSummarySchema,
+  role: z.enum(ROLES),
+});
+export type Session = z.infer<typeof sessionSchema>;
+
 // ---------------------------------------------------------------------------
 // Errors
 // ---------------------------------------------------------------------------
@@ -169,6 +177,7 @@ export const API_ERROR_CODES = [
   'INCIDENT_NOT_FOUND',
   'NOT_FOUND',
   'INCIDENT_VERSION_CONFLICT',
+  'FORBIDDEN',
   'INTERNAL_ERROR',
   'SERVICE_UNAVAILABLE',
   'GATEWAY_TIMEOUT',

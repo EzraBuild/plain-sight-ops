@@ -6,6 +6,7 @@ import type { Incident } from '@/api/schemas';
 import { Button, IconButton } from '@/components/ui/button';
 import { EmptyState, Eyebrow, Notice, Skeleton } from '@/components/ui/feedback';
 import { Sheet, SheetClose, SheetContent, SheetTitle } from '@/components/ui/sheet';
+import { usePermissions } from '@/features/session/session';
 import { formatDateTime, formatRelativeTime } from '@/lib/format';
 import { useIncidentDetail } from '../api/queries';
 import { SeverityBadge, StatusBadge } from '../components/badges';
@@ -191,6 +192,7 @@ function IncidentDetails({
   refreshFailed: boolean;
   onRetry: () => void;
 }) {
+  const permissions = usePermissions();
   return (
     <>
       <title>{`${incident.id}: ${incident.title} | AtlasOps`}</title>
@@ -250,7 +252,10 @@ function IncidentDetails({
         </Section>
 
         <Section title="Timeline">
-          <NoteForm incidentId={incident.id} />
+          {permissions.canAddNote && <NoteForm incidentId={incident.id} />}
+          {permissions.role && !permissions.canAddNote && (
+            <p className="text-xs text-muted-foreground">Your role can read notes but not add them.</p>
+          )}
           <Timeline incident={incident} />
         </Section>
       </div>

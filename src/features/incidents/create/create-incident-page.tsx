@@ -1,14 +1,16 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { ArrowLeft, CircleAlert } from 'lucide-react';
+import { ArrowLeft, CircleAlert, Lock } from 'lucide-react';
 import { useCallback, useEffect, useRef, type FormEvent } from 'react';
 import { useForm, useWatch, type SubmitErrorHandler, type SubmitHandler } from 'react-hook-form';
 import { Link, useLocation, useNavigate } from 'react-router';
 import { toast } from 'sonner';
 import { getErrorMessage, isApiError } from '@/api/errors';
 import { Button, buttonClasses, focusRing } from '@/components/ui/button';
+import { EmptyState } from '@/components/ui/feedback';
 import { Field, FieldError, Input, Select, Textarea } from '@/components/ui/form-controls';
 import { INCIDENT_FIELD_LIMITS, INCIDENT_SEVERITIES, INCIDENT_STATUSES } from '@/domain/incident';
 import { useServices, useUsers } from '@/features/reference-data/queries';
+import { usePermissions } from '@/features/session/session';
 import { cn } from '@/lib/cn';
 import { formatNumber } from '@/lib/format';
 import { createId } from '@/lib/id';
@@ -33,6 +35,7 @@ export function CreateIncidentPage() {
   const services = useServices();
   const users = useUsers();
   const createIncident = useCreateIncident();
+  const permissions = usePermissions();
   const errorSummaryRef = useRef<HTMLDivElement>(null);
 
   // One idempotency key per distinct payload: resubmitting the same data
@@ -115,14 +118,32 @@ export function CreateIncidentPage() {
   const titleLength = useWatch({ control, name: 'title' }).length;
   const descriptionLength = useWatch({ control, name: 'description' }).length;
   const showServerError = isError && !(isApiError(submitError) && submitError.fieldErrors);
+  const backLink = (
+    <Link to={listLink} className={cn('inline-flex items-center gap-1.5 rounded-sm text-sm text-muted-foreground hover:text-foreground', focusRing)}>
+      <ArrowLeft className="size-4" aria-hidden />
+      Back to incidents
+    </Link>
+  );
+
+  if (permissions.role && !permissions.canCreate) {
+    return (
+      <div className="mx-auto max-w-2xl">
+        <title>New incident | AtlasOps</title>
+        {backLink}
+        <h1 className="mt-3 text-2xl font-medium tracking-tight text-foreground">New incident</h1>
+        <div className="mt-6 rounded-lg border bg-card">
+          <EmptyState icon={Lock} title="Your role can't report incidents">
+            Viewers can look at incidents but not create them. Ask a responder or an admin to report it.
+          </EmptyState>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="mx-auto max-w-2xl">
       <title>New incident | AtlasOps</title>
-      <Link to={listLink} className={cn('inline-flex items-center gap-1.5 rounded-sm text-sm text-muted-foreground hover:text-foreground', focusRing)}>
-        <ArrowLeft className="size-4" aria-hidden />
-        Back to incidents
-      </Link>
+      {backLink}
       <h1 className="mt-3 text-2xl font-medium tracking-tight text-foreground">New incident</h1>
       <p className="mt-1 text-sm text-muted-foreground">All fields are required unless marked optional.</p>
 

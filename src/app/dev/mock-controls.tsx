@@ -3,10 +3,13 @@
  * mocks are enabled, so it never ships against a real backend.
  */
 import * as Popover from '@radix-ui/react-popover';
+import { useQueryClient } from '@tanstack/react-query';
 import { FlaskConical } from 'lucide-react';
 import { useId, useSyncExternalStore } from 'react';
 import { Button, focusRing } from '@/components/ui/button';
 import { Label, Select } from '@/components/ui/form-controls';
+import { ROLES } from '@/domain/permissions';
+import { ROLE_DESCRIPTIONS, ROLE_LABELS, sessionKeys } from '@/features/session/session';
 import { cn } from '@/lib/cn';
 import { configureMock, getMockSettings, subscribeToMockSettings } from '@/mocks/settings';
 
@@ -42,7 +45,9 @@ function RateSelect({ label, value, onChange }: { label: string; value: number; 
 
 export function MockControls() {
   const settings = useSyncExternalStore(subscribeToMockSettings, getMockSettings);
+  const queryClient = useQueryClient();
   const latencyId = useId();
+  const roleId = useId();
   const latencyPreset = LATENCY_PRESETS.find(
     (preset) => preset.latency.min === settings.latency.min && preset.latency.max === settings.latency.max,
   );
@@ -63,7 +68,32 @@ export function MockControls() {
         >
           <div>
             <h2 className="text-sm font-medium text-foreground">Mock API controls</h2>
-            <p className="mt-0.5 text-xs text-muted-foreground">For trying out failure handling. Saved in this browser.</p>
+            <p className="mt-0.5 text-xs text-muted-foreground">For trying out roles and failure handling. Saved in this browser.</p>
+          </div>
+
+          <div className="space-y-1.5">
+            <Label htmlFor={roleId}>Your role</Label>
+            <Select
+              id={roleId}
+              value={settings.role}
+              aria-describedby={`${roleId}-hint`}
+              onChange={(event) => {
+                const role = ROLES.find((candidate) => candidate === event.target.value);
+                if (!role) return;
+                configureMock({ role });
+                // The server decides what the role allows; ask it again.
+                void queryClient.invalidateQueries({ queryKey: sessionKeys.session });
+              }}
+            >
+              {ROLES.map((role) => (
+                <option key={role} value={role}>
+                  {ROLE_LABELS[role]}
+                </option>
+              ))}
+            </Select>
+            <p id={`${roleId}-hint`} className="text-xs text-muted-foreground">
+              {ROLE_DESCRIPTIONS[settings.role]}
+            </p>
           </div>
 
           <div className="space-y-1.5">

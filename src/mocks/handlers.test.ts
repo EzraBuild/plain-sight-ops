@@ -9,12 +9,14 @@ import {
   incidentListResponseSchema,
   incidentSchema,
   serviceListResponseSchema,
+  sessionSchema,
   updateStatusResponseSchema,
   userListResponseSchema,
   type Incident,
   type IncidentEvent,
 } from '@/api/schemas';
 import { canTransition, SEVERITY_WEIGHT } from '@/domain/incident';
+import { CURRENT_USER } from '@/lib/session';
 import { TEST_NOW, TEST_SEED } from '@/test/constants';
 import { subscribeToEvents } from './events';
 import { DEFAULT_INCIDENT_COUNT, generateSeed } from './seed';
@@ -342,6 +344,58 @@ describe('reference data', () => {
     const services = serviceListResponseSchema.parse(await (await api('/services')).json());
     expect(users.items).toEqual(expect.arrayContaining([{ id: 'usr-12', name: 'Maya Chen', email: 'maya@example.com' }]));
     expect(services.items).toEqual(expect.arrayContaining(['payments-api', 'checkout-web', 'identity-service']));
+  });
+});
+
+describe('roles', () => {
+  const patch = (id: string, field: 'status' | 'assignee', json: unknown) =>
+    api(`/incidents/${id}/${field}`, { method: 'PATCH', json });
+
+  async function expectForbidden(response: Response) {
+    expect(response.status).toBe(403);
+    expect((await errorBody(response)).code).toBe('FORBIDDEN');
+  }
+
+  it('reports who is signed in and with which role', async () => {
+    configureMock({ role: 'responder' });
+    const session = sessionSchema.parse(await (await api('/me')).json());
+    expect(session).toEqual({ user: CURRENT_USER, role: 'responder' });
+  });
+
+  it('refuses every change from a viewer and leaves the incident alone', async () => {
+    configureMock({ role: 'viewer' });
+    const incident = await firstWithStatus('triggered');
+
+    await expectForbidden(await patch(incident.id, 'status', { status: 'acknowledged' }));
+    await expectForbidden(await patch(incident.id, 'assignee', { assigneeId: CURRENT_USER.id }));
+    await expectForbidden(await api(`/incidents/${incident.id}/notes`, { method: 'POST', json: { message: 'Looking.' } }));
+    await expectForbidden(
+      await api('/incidents', {
+        method: 'POST',
+        json: {
+          title: 'Checkout latency increased',
+          description: 'The 95th percentile latency has exceeded the alert threshold.',
+          status: 'triggered',
+          severity: 'high',
+          service: 'checkout-web',
+        },
+      }),
+    );
+
+    const after = incidentSchema.parse(await (await api(`/incidents/${incident.id}`)).json());
+    expect(after).toEqual(incident);
+  });
+
+  it('lets a responder work and take incidents, but not reopen, reassign or unassign them', async () => {
+    configureMock({ role: 'responder' });
+    const triggered = await firstWithStatus('triggered');
+    const resolved = await firstWithStatus('resolved');
+
+    expect((await patch(triggered.id, 'status', { status: 'acknowledged' })).status).toBe(200);
+    expect((await patch(triggered.id, 'assignee', { assigneeId: CURRENT_USER.id })).status).toBe(200);
+    await expectForbidden(await patch(triggered.id, 'assignee', { assigneeId: 'usr-12' }));
+    await expectForbidden(await patch(triggered.id, 'assignee', { assigneeId: null }));
+    await expectForbidden(await patch(resolved.id, 'status', { status: 'investigating' }));
   });
 });
 

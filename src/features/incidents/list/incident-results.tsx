@@ -82,6 +82,8 @@ function SelectCheckbox({
 }
 
 export interface SelectionProps {
+  /** Whether incidents can be selected at all; only roles allowed bulk changes get checkboxes. */
+  selectable: boolean;
   /** Ids of the selected incidents on this page. */
   selected: ReadonlySet<string>;
   onToggle: (id: string) => void;
@@ -138,12 +140,14 @@ function SortableHeader({
 const IncidentRow = memo(function IncidentRow({
   incident,
   isActive,
+  selectable,
   isSelected,
   onToggle,
   linkSearch,
 }: {
   incident: Incident;
   isActive: boolean;
+  selectable: boolean;
   isSelected: boolean;
   onToggle: (id: string) => void;
   linkSearch: string;
@@ -161,17 +165,22 @@ const IncidentRow = memo(function IncidentRow({
       }}
       className={cn('cursor-pointer transition-colors hover:bg-muted', (isActive || isSelected) && 'bg-muted')}
     >
-      <td className="relative w-10 p-0">
-        {isActive && <span className="absolute inset-y-0 left-0 w-0.5 bg-foreground" aria-hidden />}
-        <SelectCheckbox
-          label={`Select ${incident.id}`}
-          checked={isSelected}
-          onChange={() => onToggle(incident.id)}
-          className="h-full py-3 pr-1 pl-3.5"
-          data-select-incident=""
-        />
+      {selectable && (
+        <td className="relative w-10 p-0">
+          {isActive && <span className="absolute inset-y-0 left-0 w-0.5 bg-foreground" aria-hidden />}
+          <SelectCheckbox
+            label={`Select ${incident.id}`}
+            checked={isSelected}
+            onChange={() => onToggle(incident.id)}
+            className="h-full py-3 pr-1 pl-3.5"
+            data-select-incident=""
+          />
+        </td>
+      )}
+      <td className="relative px-3 py-2.5 font-mono text-xs whitespace-nowrap text-muted-foreground">
+        {isActive && !selectable && <span className="absolute inset-y-0 left-0 w-0.5 bg-foreground" aria-hidden />}
+        {incident.id}
       </td>
-      <td className="px-3 py-2.5 font-mono text-xs whitespace-nowrap text-muted-foreground">{incident.id}</td>
       <td className="min-w-64 px-3 py-2.5">
         <Link
           to={to}
@@ -210,6 +219,7 @@ export function IncidentTable({
   activeId,
   linkSearch,
   onSort,
+  selectable,
   selected,
   onToggle,
   onToggleAll,
@@ -222,20 +232,22 @@ export function IncidentTable({
       <table className="min-w-full divide-y text-sm">
         <caption className="sr-only">
           Incidents sorted by {SORT_FIELD_LABELS[query.sort].toLowerCase()}, {sortOrderLabel(query.sort, query.order)}.
-          Use the up and down arrow keys to move between incidents, and X to select one.
+          Use the up and down arrow keys to move between incidents{selectable ? ', and X to select one' : ''}.
         </caption>
         <thead className="font-mono text-[11px] tracking-wider text-muted-foreground">
           <tr>
-            <th scope="col" className="w-10 p-0 text-left">
-              <SelectCheckbox
-                label="Select all incidents on this page"
-                checked={allSelected}
-                indeterminate={selectedCount > 0 && !allSelected}
-                onChange={onToggleAll}
-                className="py-2.5 pr-1 pl-3.5"
-                data-select-all=""
-              />
-            </th>
+            {selectable && (
+              <th scope="col" className="w-10 p-0 text-left">
+                <SelectCheckbox
+                  label="Select all incidents on this page"
+                  checked={allSelected}
+                  indeterminate={selectedCount > 0 && !allSelected}
+                  onChange={onToggleAll}
+                  className="py-2.5 pr-1 pl-3.5"
+                  data-select-all=""
+                />
+              </th>
+            )}
             <th scope="col" className="px-3 py-2.5 text-left font-medium uppercase">
               ID
             </th>
@@ -265,6 +277,7 @@ export function IncidentTable({
               key={incident.id}
               incident={incident}
               isActive={incident.id === activeId}
+              selectable={selectable}
               isSelected={selected.has(incident.id)}
               onToggle={onToggle}
               linkSearch={linkSearch}
@@ -280,6 +293,7 @@ export function IncidentCards({
   incidents,
   activeId,
   linkSearch,
+  selectable,
   selected,
   onToggle,
 }: Omit<ResultsProps, 'query' | 'onSort' | 'onToggleAll'>) {
@@ -298,13 +312,15 @@ export function IncidentCards({
             )}
           >
             {/* Above the link's full-card click area, so it can be pressed on its own. */}
-            <SelectCheckbox
-              label={`Select ${incident.id}`}
-              checked={isSelected}
-              onChange={() => onToggle(incident.id)}
-              className="relative z-10 -m-2 self-start p-2"
-              data-select-incident=""
-            />
+            {selectable && (
+              <SelectCheckbox
+                label={`Select ${incident.id}`}
+                checked={isSelected}
+                onChange={() => onToggle(incident.id)}
+                className="relative z-10 -m-2 self-start p-2"
+                data-select-incident=""
+              />
+            )}
             <div className="min-w-0 flex-1">
               <Link
                 to={incidentPath(incident.id, linkSearch)}
