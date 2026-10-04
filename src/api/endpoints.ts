@@ -6,6 +6,7 @@ import {
   incidentNoteSchema,
   incidentSchema,
   serviceListResponseSchema,
+  sessionSchema,
   updateStatusResponseSchema,
   userListResponseSchema,
   type AddNoteRequest,
@@ -44,6 +45,10 @@ export function assignIncident(id: string, body: AssignIncidentRequest) {
 
 export function addIncidentNote(id: string, body: AddNoteRequest) {
   return apiRequest(`${incidentPath(id)}/notes`, { method: 'POST', body, schema: incidentNoteSchema });
+}
+
+export function fetchSession(signal?: AbortSignal) {
+  return apiRequest('/me', { schema: sessionSchema, signal });
 }
 
 export async function fetchUsers(signal?: AbortSignal) {
