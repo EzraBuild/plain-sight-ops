@@ -37,6 +37,8 @@ Main workflows:
   result, with a Retry button for anything that failed.
 - **Do anything from the keyboard.** Ctrl+K (Cmd+K on a Mac) opens a command palette: find an incident by ID
   or text, change the status or assignee of the open one, add a note, apply a view, or switch theme.
+  Single-key shortcuts cover the common moves (J and K between incidents, A to acknowledge, R to resolve, M
+  to take it, N for a note), and ? lists them all.
 - **Roles.** Viewer, responder or admin, picked in the Mock API panel. The UI only offers what the role
   allows and says why something is missing; the mock server refuses anything else with a 403.
 - **Report an incident.** A validated form that can't be submitted twice and keeps your input if saving
@@ -339,6 +341,10 @@ backend wouldn't include it.
 - Escape closes the detail panel and filter popovers. Ctrl+Enter (Cmd+Enter on macOS) adds a note.
 - Ctrl+K (Cmd+K) opens the command palette from anywhere, including over the detail panel. X selects the
   focused incident for a bulk change.
+- Single-key shortcuts (press ? for the list) never fire while typing in a field, with a modifier held, or
+  inside a menu. Because speech input and some assistive tools send letters as keystrokes, a switch in the ?
+  dialog turns them off (WCAG 2.1.4). Controls with a shortcut expose it through `aria-keyshortcuts`, and the
+  command palette shows it next to each command.
 
 **Focus management**
 - The detail panel traps focus and, when closed, returns focus to the row that opened it, or to that
@@ -399,14 +405,14 @@ backend wouldn't include it.
 npm test
 ```
 
-143 tests in 19 files, all deterministic: seeded data, no latency and no random failures. Slow or failing
+150 tests in 20 files, all deterministic: seeded data, no latency and no random failures. Slow or failing
 responses are set up per test.
 
 ```bash
 npm run test:e2e
 ```
 
-23 Playwright tests run against a production build in Google Chrome, with the mock API in its real service
+25 Playwright tests run against a production build in Google Chrome, with the mock API in its real service
 worker. They cover what jsdom can't: the service worker and the live-update stream, reloads and the back
 button, a phone-sized viewport with touch, and axe with color contrast in both themes. They use the Chrome
 that is already installed, locally and on GitHub's runners, so no browser has to be downloaded.
@@ -420,8 +426,8 @@ report when they fail.
 | Unit | URL parsing and serialization, retry policy, applying real-time events to the cache, the request limiter, the permission table | `list-query`, `query-client`, `realtime`, `async`, `permissions` |
 | Contract | The mock API over real `fetch`: search, filters, stable paging, validation, conflicts, idempotency, failure injection, the SSE stream | `mocks/*.test.ts` |
 | Hook | Request cancellation, optimistic updates, rollback, overlapping changes, a lost response retried without a duplicate | `features/incidents/api/*.test.tsx` |
-| Integration | The full app (routes, providers, toasts) driven with user-event | `incident-list`, `incident-detail`, `create-incident`, `saved-views`, `bulk-actions`, `command-palette`, `roles`, `app`, `theme` |
-| End to end | The production build in Chrome: list, detail panel, create form, saved views, bulk actions, command palette, roles, live updates, phone layout, axe in both themes | `e2e/*.spec.ts` |
+| Integration | The full app (routes, providers, toasts) driven with user-event | `incident-list`, `incident-detail`, `create-incident`, `saved-views`, `bulk-actions`, `command-palette`, `roles`, `shortcuts`, `app`, `theme` |
+| End to end | The production build in Chrome: list, detail panel, create form, saved views, bulk actions, command palette, roles, keyboard shortcuts, live updates, phone layout, axe in both themes | `e2e/*.spec.ts` |
 
 The integration tests cover what the brief asks for and more:
 - list rendering

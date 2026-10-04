@@ -1,5 +1,5 @@
 import { lazy, Suspense } from 'react';
-import { Link, NavLink, Outlet } from 'react-router';
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router';
 import { Toaster } from 'sonner';
 import { AnnouncerProvider } from '@/components/announcer';
 import { LogoMark } from '@/components/logo';
@@ -9,8 +9,11 @@ import { focusRing } from '@/components/ui/button';
 import { CommandPalette } from '@/features/command-palette/command-palette';
 import type { LiveStatus } from '@/features/incidents/api/realtime';
 import { LiveUpdatesProvider, useLiveUpdates } from '@/features/incidents/live-updates';
-import { ROLE_LABELS, useSession } from '@/features/session/session';
+import { SEARCH_INPUT_ID } from '@/features/incidents/list/search-field';
+import { ROLE_LABELS, usePermissions, useSession } from '@/features/session/session';
+import { ShortcutsDialog } from '@/features/shortcuts/shortcuts-dialog';
 import { cn } from '@/lib/cn';
+import { useHotkeys } from '@/lib/hotkeys';
 
 const MOCKS_ENABLED = import.meta.env.VITE_ENABLE_MOCKS !== 'false';
 const MockControls = lazy(() => import('./dev/mock-controls').then((module) => ({ default: module.MockControls })));
@@ -45,6 +48,22 @@ function RoleBadge() {
       {ROLE_LABELS[data.role]}
     </span>
   );
+}
+
+/** "/" searches the list and "C" reports an incident, from any page. */
+function GlobalShortcuts() {
+  const navigate = useNavigate();
+  const { pathname, search } = useLocation();
+  const { canCreate } = usePermissions();
+  useHotkeys({
+    '/': () => document.getElementById(SEARCH_INPUT_ID)?.focus(),
+    c: () => {
+      if (!canCreate || pathname === '/incidents/new') return;
+      // From the list, keep its filters for when the form is closed.
+      void navigate({ pathname: '/incidents/new', search: pathname.startsWith('/incidents') ? search : '' });
+    },
+  });
+  return <ShortcutsDialog />;
 }
 
 export function AppLayout() {
@@ -99,6 +118,7 @@ export function AppLayout() {
           <main id="main-content" tabIndex={-1} className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 focus:outline-none sm:px-6">
             <Outlet />
           </main>
+          <GlobalShortcuts />
           <Toaster position="bottom-right" theme={resolvedTheme} richColors closeButton />
         </div>
       </LiveUpdatesProvider>
