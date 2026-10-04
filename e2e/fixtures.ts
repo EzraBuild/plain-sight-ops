@@ -8,6 +8,7 @@ interface MockSettings {
   failureRate: number;
   conflictRate: number;
   simulateActivity: boolean;
+  role: 'viewer' | 'responder' | 'admin';
 }
 
 /** No latency, failures or background activity, so runs are predictable. Tests opt into the rest. */
@@ -16,6 +17,7 @@ const QUIET_MOCK: MockSettings = {
   failureRate: 0,
   conflictRate: 0,
   simulateActivity: false,
+  role: 'admin',
 };
 
 interface Options {
@@ -31,6 +33,9 @@ export const test = base.extend<Options>({
   page: async ({ page, mock, theme }, use) => {
     await page.addInitScript(
       ([settings, themeName]) => {
+        // Once per tab, so a test can change settings in the app and then reload.
+        if (sessionStorage.getItem('e2e.ready')) return;
+        sessionStorage.setItem('e2e.ready', 'true');
         localStorage.setItem('atlasops.mock-settings', JSON.stringify(settings));
         localStorage.setItem('atlasops.theme', themeName);
       },
