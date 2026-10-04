@@ -1,11 +1,12 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { addNoteRequestSchema } from '@/api/schemas';
 import { useAnnounce } from '@/components/announcer';
 import { Button } from '@/components/ui/button';
 import { Field, Textarea } from '@/components/ui/form-controls';
+import { useHotkeys } from '@/lib/hotkeys';
 import { useAddNote } from '../api/mutations';
 
 const noteFormSchema = z.object({ message: addNoteRequestSchema.shape.message });
@@ -19,6 +20,7 @@ export function NoteForm({ incidentId }: { incidentId: string }) {
   const addNote = useAddNote(incidentId);
   const announce = useAnnounce();
   const [saveFailed, setSaveFailed] = useState(false);
+  const formRef = useRef<HTMLFormElement>(null);
   const {
     register,
     handleSubmit,
@@ -27,6 +29,8 @@ export function NoteForm({ incidentId }: { incidentId: string }) {
     setFocus,
     formState: { errors },
   } = useForm({ resolver: zodResolver(noteFormSchema), defaultValues: { message: '' } });
+
+  useHotkeys({ n: () => setFocus('message') }, { scope: formRef });
 
   const submit = handleSubmit(({ message }) => {
     setSaveFailed(false);
@@ -51,7 +55,7 @@ export function NoteForm({ incidentId }: { incidentId: string }) {
     (saveFailed ? "Your note wasn't saved. Your text is still here, so you can try again." : undefined);
 
   return (
-    <form onSubmit={(event) => void submit(event)} noValidate className="space-y-2">
+    <form ref={formRef} onSubmit={(event) => void submit(event)} noValidate className="space-y-2">
       <Field id={`note-${incidentId}`} label="Add a note" hint="Plain text. Press Ctrl+Enter to add it." error={error} required>
         {(control) => (
           <Textarea

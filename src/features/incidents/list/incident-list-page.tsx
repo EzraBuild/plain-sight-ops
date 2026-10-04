@@ -19,6 +19,7 @@ import { usePermissions } from '@/features/session/session';
 import { cn } from '@/lib/cn';
 import { formatNumber } from '@/lib/format';
 import { useMediaQuery } from '@/lib/hooks';
+import { useHotkeys, useSingleKeyShortcuts } from '@/lib/hotkeys';
 import { CURRENT_USER } from '@/lib/session';
 import { planBulkChange, useBulkChange, type BulkChange } from '../api/bulk';
 import { getCachedIncident } from '../api/cache';
@@ -119,6 +120,16 @@ export function IncidentListPage() {
       void runBulkChange(change, latest.filter((incident) => incident !== undefined));
     });
   };
+
+  // J and K move between incidents like the arrow keys, from anywhere on the page.
+  const moveFocus = (step: 1 | -1) => {
+    const links = Array.from(document.querySelectorAll<HTMLAnchorElement>('main a[data-incident-id]'));
+    const index = links.findIndex((link) => link === document.activeElement);
+    const next = index === -1 ? (step === 1 ? 0 : links.length - 1) : index + step;
+    links[Math.min(Math.max(next, 0), links.length - 1)]?.focus();
+  };
+  useHotkeys({ j: () => moveFocus(1), k: () => moveFocus(-1) }, { enabled: !activeId });
+  const shortcutsOn = useSingleKeyShortcuts();
 
   // When the bar goes away (selection cleared or the change finished), focus
   // would fall back to the page. Put it on the first checkbox instead.
@@ -230,7 +241,11 @@ export function IncidentListPage() {
           <div className="flex min-w-0 items-center gap-2">
             <ViewsMenu query={toViewQuery(query)} onApply={(view) => updateQuery(view)} />
             {permissions.canCreate && (
-              <Link to={{ pathname: '/incidents/new', search }} className={buttonClasses({ variant: 'primary' })}>
+              <Link
+                to={{ pathname: '/incidents/new', search }}
+                aria-keyshortcuts={shortcutsOn ? 'C' : undefined}
+                className={buttonClasses({ variant: 'primary' })}
+              >
                 <Plus className="size-4" aria-hidden />
                 New incident
               </Link>

@@ -7,6 +7,7 @@ import { Spinner } from '@/components/ui/feedback';
 import { Label, Select } from '@/components/ui/form-controls';
 import { useUsers } from '@/features/reference-data/queries';
 import { usePermissions } from '@/features/session/session';
+import { useHotkeys, useSingleKeyShortcuts } from '@/lib/hotkeys';
 import { CURRENT_USER } from '@/lib/session';
 import { useAssignIncident } from '../api/mutations';
 import { AssigneeName } from '../components/people';
@@ -44,19 +45,24 @@ export function AssigneeControl({ incident }: { incident: Incident }) {
       { onSuccess: () => announce(assignee ? `Assigned to ${assignee.name}.` : 'Incident unassigned.') },
     );
 
+  const canTakeIt = permissions.canAssignTo(CURRENT_USER.id) && currentId !== CURRENT_USER.id;
+  const shortcutsOn = useSingleKeyShortcuts();
+  const canAssignAnyone = permissions.canAssignTo(null);
+  useHotkeys({ m: () => save(CURRENT_USER) }, { enabled: canTakeIt && !assign.isPending, scope: canAssignAnyone ? selectRef : nameRef });
+
   // Without permission to assign anyone, show who has it, plus "Assign to me" if the role can take it.
-  if (!permissions.canAssignTo(null)) {
-    const canTake = permissions.canAssignTo(CURRENT_USER.id) && currentId !== CURRENT_USER.id;
+  if (!canAssignAnyone) {
     return (
       <div className="space-y-2">
         <div className="flex flex-wrap items-center gap-3">
           <p ref={nameRef} tabIndex={-1} className="text-sm text-foreground focus:outline-none">
             <AssigneeName assignee={incident.assignee} />
           </p>
-          {canTake && (
+          {canTakeIt && (
             <Button
               size="sm"
               variant="secondary"
+              aria-keyshortcuts={shortcutsOn ? 'M' : undefined}
               disabled={assign.isPending}
               onClick={() => {
                 // The button goes away once assigned; keep focus on the assignee.
@@ -121,6 +127,7 @@ export function AssigneeControl({ incident }: { incident: Incident }) {
           <Button
             size="sm"
             variant="ghost"
+            aria-keyshortcuts={shortcutsOn ? 'M' : undefined}
             disabled={assign.isPending}
             onClick={() => {
               // This button disappears once assigned; keep focus nearby.

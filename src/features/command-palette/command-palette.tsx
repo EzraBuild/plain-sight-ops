@@ -17,6 +17,7 @@ import {
   Check,
   CornerDownLeft,
   FilePlus,
+  Keyboard,
   Link2,
   List,
   Monitor,
@@ -37,23 +38,25 @@ import { useAnnounce } from '@/components/announcer';
 import { THEMES, useTheme, type Theme } from '@/components/theme';
 import { buttonClasses } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/feedback';
+import { Kbd } from '@/components/ui/kbd';
 import { STATUS_TRANSITIONS } from '@/domain/incident';
 import { useAssignIncident, useUpdateIncidentStatus } from '@/features/incidents/api/mutations';
 import { useIncidentDetail } from '@/features/incidents/api/queries';
 import { incidentKeys } from '@/features/incidents/api/query-keys';
 import { StatusBadge } from '@/features/incidents/components/badges';
-import { STATUS_LABELS, transitionLabel } from '@/features/incidents/labels';
+import { STATUS_LABELS, transitionHotkey, transitionLabel } from '@/features/incidents/labels';
 import { SUGGESTED_VIEWS, useSavedViews, viewSearch } from '@/features/incidents/list/saved-views';
 import { usePermissions } from '@/features/session/session';
+import { openShortcutsHelp } from '@/features/shortcuts/shortcuts-dialog';
 import { describeView } from '@/features/incidents/list/views-menu';
 import { cn } from '@/lib/cn';
 import { useDebouncedValue } from '@/lib/hooks';
+import { modifierKeyLabel, useSingleKeyShortcuts } from '@/lib/hotkeys';
 import { CURRENT_USER } from '@/lib/session';
 
 const SEARCH_DEBOUNCE_MS = 200;
 const MAX_INCIDENT_RESULTS = 10;
 
-const isMac = () => typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.userAgent);
 
 /** True when every word typed appears in the label or one of the keywords. */
 export function matchesSearch(search: string, label: string, keywords: readonly string[] = []): boolean {
@@ -72,6 +75,8 @@ interface PaletteCommand {
   keywords?: string[];
   icon: LucideIcon;
   checked?: boolean;
+  /** Single-key shortcut that does the same, shown as a hint. */
+  shortcut?: string;
   run: () => void;
 }
 
@@ -91,11 +96,12 @@ const headingClasses =
   '[&_[cmdk-group-heading]]:px-2.5 [&_[cmdk-group-heading]]:pt-2.5 [&_[cmdk-group-heading]]:pb-1.5 [&_[cmdk-group-heading]]:font-mono [&_[cmdk-group-heading]]:text-[11px] [&_[cmdk-group-heading]]:font-medium [&_[cmdk-group-heading]]:tracking-widest [&_[cmdk-group-heading]]:text-muted-foreground [&_[cmdk-group-heading]]:uppercase';
 
 function CommandGroup({ heading, search, commands }: { heading: string; search: string; commands: PaletteCommand[] }) {
+  const shortcutsOn = useSingleKeyShortcuts();
   const visible = commands.filter((command) => matchesSearch(search, command.label, command.keywords));
   if (!visible.length) return null;
   return (
     <Command.Group heading={heading} className={headingClasses}>
-      {visible.map(({ id, label, hint, icon: Icon, checked, run }) => (
+      {visible.map(({ id, label, hint, icon: Icon, checked, shortcut, run }) => (
         <Item key={id} value={id} onSelect={run}>
           <Icon className="size-4 shrink-0 text-muted-foreground" aria-hidden />
           <span className="shrink-0">{label}</span>
@@ -105,6 +111,12 @@ function CommandGroup({ heading, search, commands }: { heading: string; search: 
               <Check className="ml-auto size-4 shrink-0" aria-hidden />
               <span className="sr-only"> (current)</span>
             </>
+          )}
+          {shortcut && shortcutsOn && (
+            <Kbd className={cn(!checked && 'ml-auto')}>
+              <span className="sr-only">Shortcut </span>
+              {shortcut}
+            </Kbd>
           )}
         </Item>
       ))}
@@ -199,6 +211,7 @@ function OpenIncidentCommands({
       hint: `Move to ${STATUS_LABELS[status]}`,
       keywords: ['status', STATUS_LABELS[status]],
       icon: CornerDownLeft,
+      shortcut: transitionHotkey(incident.status, status).toUpperCase(),
       run: () => {
         close();
         afterSave(updateStatus.mutateAsync({ status }), `Status changed to ${STATUS_LABELS[status]}.`);
@@ -212,6 +225,7 @@ function OpenIncidentCommands({
             label: 'Assign to me',
             keywords: ['assignee', 'take', 'own'],
             icon: UserPlus,
+            shortcut: 'M',
             run: () => {
               close();
               afterSave(assign.mutateAsync({ assignee: CURRENT_USER }), 'Assigned to you.');
@@ -239,6 +253,7 @@ function OpenIncidentCommands({
             label: 'Add a note',
             keywords: ['comment', 'write', 'update'],
             icon: MessageSquarePlus,
+            shortcut: 'N',
             run: () => focusAfterClose(`note-${incident.id}`),
           },
         ]
@@ -313,11 +328,24 @@ function PaletteContent({ close, focusAfterClose }: { close: () => void; focusAf
             label: 'Report a new incident',
             keywords: ['go', 'create', 'add', 'new'],
             icon: FilePlus,
+            shortcut: 'C',
             run: () => go({ pathname: '/incidents/new', search: listSearch }),
           },
         ]
       : []),
   ];
+
+  places.push({
+    id: 'shortcuts',
+    label: 'Keyboard shortcuts',
+    keywords: ['keys', 'hotkeys', 'help'],
+    icon: Keyboard,
+    shortcut: '?',
+    run: () => {
+      close();
+      openShortcutsHelp();
+    },
+  });
 
   const themes = THEMES.map(
     (value): PaletteCommand => ({
@@ -388,22 +416,10 @@ function PaletteContent({ close, focusAfterClose }: { close: () => void; focusAf
   );
 }
 
-function Kbd({ children, className }: { children: ReactNode; className?: string }) {
-  return (
-    <kbd
-      className={cn(
-        'inline-flex h-5 min-w-5 items-center justify-center rounded-sm border bg-muted px-1 font-mono text-[11px] font-medium text-muted-foreground',
-        className,
-      )}
-    >
-      {children}
-    </kbd>
-  );
-}
 
 export function CommandPalette() {
   const [open, setOpen] = useState(false);
-  const [modifier] = useState(() => (isMac() ? 'Cmd' : 'Ctrl'));
+  const [modifier] = useState(modifierKeyLabel);
   // Set when a command wants focus somewhere specific once the palette has closed.
   const focusTarget = useRef<string | null>(null);
 

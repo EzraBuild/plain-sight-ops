@@ -3,6 +3,7 @@ import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { IconButton } from '@/components/ui/button';
 import { Input } from '@/components/ui/form-controls';
 import { useDebouncedValue } from '@/lib/hooks';
+import { useSingleKeyShortcuts } from '@/lib/hotkeys';
 
 export const SEARCH_DEBOUNCE_MS = 300;
 export const SEARCH_INPUT_ID = 'incident-search';
@@ -19,6 +20,7 @@ interface SearchFieldProps {
  */
 export function SearchField({ value, onSearch }: SearchFieldProps) {
   const inputRef = useRef<HTMLInputElement>(null);
+  const shortcutsOn = useSingleKeyShortcuts();
   const [text, setText] = useState(value);
   const debounced = useDebouncedValue(text, SEARCH_DEBOUNCE_MS);
 
@@ -60,6 +62,7 @@ export function SearchField({ value, onSearch }: SearchFieldProps) {
         ref={inputRef}
         id={SEARCH_INPUT_ID}
         type="search"
+        aria-keyshortcuts={shortcutsOn ? '/' : undefined}
         value={text}
         onChange={(event) => setText(event.target.value)}
         onKeyDown={(event) => {

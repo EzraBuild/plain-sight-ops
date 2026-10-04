@@ -25,6 +25,14 @@ export function sortOrderLabel(field: IncidentSortField, order: SortOrder): stri
   return order === 'desc' ? 'newest first' : 'oldest first';
 }
 
+/** Single-key shortcut for a status move: A, I, R, or O to reopen. */
+export function transitionHotkey(from: IncidentStatus, to: IncidentStatus): string {
+  if (from === 'resolved') return 'o';
+  if (to === 'acknowledged') return 'a';
+  if (to === 'investigating') return 'i';
+  return 'r';
+}
+
 /** Verb for the button that moves an incident from one status to another. */
 export function transitionLabel(from: IncidentStatus, to: IncidentStatus): string {
   if (from === 'resolved') return 'Reopen';

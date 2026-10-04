@@ -7,14 +7,17 @@ import { Spinner } from '@/components/ui/feedback';
 import { INCIDENT_STATUSES, STATUS_TRANSITIONS, type IncidentStatus } from '@/domain/incident';
 import { usePermissions } from '@/features/session/session';
 import { cn } from '@/lib/cn';
+import { useHotkeys, useSingleKeyShortcuts } from '@/lib/hotkeys';
 import { useUpdateIncidentStatus } from '../api/mutations';
-import { STATUS_LABELS, transitionLabel } from '../labels';
+import { STATUS_LABELS, transitionHotkey, transitionLabel } from '../labels';
 
 export function StatusControl({ incident }: { incident: Incident }) {
   const updateStatus = useUpdateIncidentStatus(incident.id);
   const permissions = usePermissions();
   const announce = useAnnounce();
   const groupRef = useRef<HTMLDivElement>(null);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const shortcutsOn = useSingleKeyShortcuts();
   const restoreFocus = useRef(false);
 
   // The clicked button disappears when the status changes (and again if the
@@ -44,12 +47,18 @@ export function StatusControl({ incident }: { incident: Incident }) {
 
   const currentStep = INCIDENT_STATUSES.indexOf(incident.status);
   const canChange = permissions.canChangeStatusFrom(incident.status);
+  const transitions = canChange ? STATUS_TRANSITIONS[incident.status] : [];
+  useHotkeys(
+    Object.fromEntries(transitions.map((status) => [transitionHotkey(incident.status, status), () => change(status)])),
+    { scope: rootRef },
+  );
+
   const notAllowed = permissions.canChangeStatus
     ? 'Only admins can reopen a resolved incident.'
     : "Your role can't change the status.";
 
   return (
-    <div className="space-y-4">
+    <div ref={rootRef} className="space-y-4">
       <ol aria-label="Status progress" className="grid grid-cols-4 gap-2">
         {INCIDENT_STATUSES.map((status, index) => {
           const isCurrent = index === currentStep;
@@ -75,9 +84,10 @@ export function StatusControl({ incident }: { incident: Incident }) {
       {!canChange && permissions.role && <p className="text-xs text-muted-foreground">{notAllowed}</p>}
       {canChange && (
         <div ref={groupRef} role="group" aria-label="Change status" className="flex flex-wrap items-center gap-2">
-          {STATUS_TRANSITIONS[incident.status].map((status, index) => (
+          {transitions.map((status, index) => (
             <Button
               key={status}
+              aria-keyshortcuts={shortcutsOn ? transitionHotkey(incident.status, status).toUpperCase() : undefined}
               size="sm"
               variant={index === 0 ? 'primary' : 'secondary'}
               // aria-disabled rather than disabled: a disabled button can't hold focus.
