@@ -37,6 +37,8 @@ Main workflows:
   result, with a Retry button for anything that failed.
 - **Do anything from the keyboard.** Ctrl+K (Cmd+K on a Mac) opens a command palette: find an incident by ID
   or text, change the status or assignee of the open one, add a note, apply a view, or switch theme.
+- **Roles.** Viewer, responder or admin, picked in the Mock API panel. The UI only offers what the role
+  allows and says why something is missing; the mock server refuses anything else with a 403.
 - **Report an incident.** A validated form that can't be submitted twice and keeps your input if saving
   fails.
 
@@ -125,6 +127,7 @@ src/
       components/    Badges and people display shared by the screens
     reference-data/  Users and services queries
     command-palette/ Ctrl+K palette: incident search, actions, views, theme
+    session/         Who is signed in, their role and what it allows
   components/        App-wide UI: buttons, form controls, side sheet, feedback states, announcer
   app/               Routes, layout, providers, error pages, dev-only mock API controls
   lib/               Query client, formatting, hooks, ids, a request limiter, the simulated session
@@ -284,6 +287,14 @@ borders instead of shadows, and near-square corners.
    requests in flight, the batch reports one toast instead of one per incident, and it refetches once at the
    end. The cost is one request per incident, which a real bulk endpoint would avoid.
 
+9. **One permission table, enforced by the server, followed by the UI.** `src/domain/permissions.ts` says what
+   each role may do, and both sides import it. The mock server checks every change and answers `403 FORBIDDEN`;
+   the UI leaves out what the role can't do and says why in a line of text, rather than showing disabled
+   buttons. The role comes from `GET /api/me`, not from the client, and until it has loaded the UI offers no
+   changes at all, so a control never appears and then vanishes. If the role changes under an open page, the
+   server still refuses and the change rolls back with an explanation. The cost: on a cold load the action
+   buttons appear a moment after the panel.
+
 Version choices: MSW is pinned to 2.15 because 3.0 was days old when the project started. TypeScript stays on
 6.0, the newest release the wider tooling (such as typescript-eslint) supports, rather than the new native 7.0
 compiler. React Router 7 is used rather than 8 because it is still maintained and its API is stable and well
@@ -388,14 +399,14 @@ backend wouldn't include it.
 npm test
 ```
 
-131 tests in 17 files, all deterministic: seeded data, no latency and no random failures. Slow or failing
+143 tests in 19 files, all deterministic: seeded data, no latency and no random failures. Slow or failing
 responses are set up per test.
 
 ```bash
 npm run test:e2e
 ```
 
-21 Playwright tests run against a production build in Google Chrome, with the mock API in its real service
+23 Playwright tests run against a production build in Google Chrome, with the mock API in its real service
 worker. They cover what jsdom can't: the service worker and the live-update stream, reloads and the back
 button, a phone-sized viewport with touch, and axe with color contrast in both themes. They use the Chrome
 that is already installed, locally and on GitHub's runners, so no browser has to be downloaded.
@@ -406,11 +417,11 @@ report when they fail.
 
 | Level | Covers | Files |
 |---|---|---|
-| Unit | URL parsing and serialization, retry policy, applying real-time events to the cache, the request limiter | `list-query`, `query-client`, `realtime`, `async` |
+| Unit | URL parsing and serialization, retry policy, applying real-time events to the cache, the request limiter, the permission table | `list-query`, `query-client`, `realtime`, `async`, `permissions` |
 | Contract | The mock API over real `fetch`: search, filters, stable paging, validation, conflicts, idempotency, failure injection, the SSE stream | `mocks/*.test.ts` |
 | Hook | Request cancellation, optimistic updates, rollback, overlapping changes, a lost response retried without a duplicate | `features/incidents/api/*.test.tsx` |
-| Integration | The full app (routes, providers, toasts) driven with user-event | `incident-list`, `incident-detail`, `create-incident`, `saved-views`, `bulk-actions`, `command-palette`, `app`, `theme` |
-| End to end | The production build in Chrome: list, detail panel, create form, saved views, bulk actions, command palette, live updates, phone layout, axe in both themes | `e2e/*.spec.ts` |
+| Integration | The full app (routes, providers, toasts) driven with user-event | `incident-list`, `incident-detail`, `create-incident`, `saved-views`, `bulk-actions`, `command-palette`, `roles`, `app`, `theme` |
+| End to end | The production build in Chrome: list, detail panel, create form, saved views, bulk actions, command palette, roles, live updates, phone layout, axe in both themes | `e2e/*.spec.ts` |
 
 The integration tests cover what the brief asks for and more:
 - list rendering
