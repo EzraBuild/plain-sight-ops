@@ -135,10 +135,11 @@ export function useAssignIncident(incidentId: string) {
 
 /** Swaps the optimistic note for the saved one, in place, without duplicating it. */
 function replaceOptimisticNote(notes: IncidentNote[], optimisticId: string, saved: IncidentNote): IncidentNote[] {
-  // A real-time event may already have delivered the saved note.
-  const withoutSaved = notes.filter((note) => note.id !== saved.id);
-  const index = withoutSaved.findIndex((note) => note.id === optimisticId);
-  return index === -1 ? [...withoutSaved, saved] : withoutSaved.toSpliced(index, 1, saved);
+  const index = notes.findIndex((note) => note.id === optimisticId);
+  // The real-time event got here first and already swapped it in (or a refetch did).
+  if (index === -1) return notes.some((note) => note.id === saved.id) ? notes : [...notes, saved];
+  // A real-time event may have added the saved note next to the optimistic one.
+  return notes.toSpliced(index, 1, saved).filter((note, position) => note.id !== saved.id || position === index);
 }
 
 /**
