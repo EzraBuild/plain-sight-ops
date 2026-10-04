@@ -42,6 +42,9 @@ Main workflows:
   or text, change the status or assignee of the open one, add a note, apply a view, or switch theme.
   Single-key shortcuts cover the common moves (J and K between incidents, A to acknowledge, R to resolve, M
   to take it, N for a note), and ? lists them all.
+- **Keep working offline.** If the connection drops, a banner says so and counts the changes waiting. Changes
+  still show straight away and are sent in order once the connection is back; closing the tab with changes
+  waiting asks first. The Mock API panel can switch the connection off to try it.
 - **Roles.** Viewer, responder or admin, picked in the Mock API panel. The UI only offers what the role
   allows and says why something is missing; the mock server refuses anything else with a 403.
 - **Report an incident.** A validated form that can't be submitted twice and keeps your input if saving
@@ -307,6 +310,15 @@ borders instead of shadows, and near-square corners.
     row under the cursor, unlike the list. The mock measures its time windows on the seed's timeline, so tests
     seeded at a fixed date get the same numbers every run.
 
+11. **Offline changes are TanStack Query's paused mutations, kept in memory.** While the browser is offline,
+    mutations pause instead of failing, after their optimistic update has already been applied, and resume in
+    order on reconnect. Each sends the version cached when it actually goes out, so a teammate's edit made in
+    the meantime still comes back as a conflict and rolls back. TanStack Query assumes it is online until told
+    otherwise, so the app starts from `navigator.onLine`. The queue lives in the tab only: persisting it (to
+    IndexedDB, with mutation defaults so paused mutations can be rebuilt after a reload) would let changes
+    survive closing the tab, but it needs care with idempotency and was out of scope. Instead, closing the tab
+    with changes waiting asks for confirmation.
+
 Version choices: MSW is pinned to 2.15 because 3.0 was days old when the project started. TypeScript stays on
 6.0, the newest release the wider tooling (such as typescript-eslint) supports, rather than the new native 7.0
 compiler. React Router 7 is used rather than 8 because it is still maintained and its API is stable and well
@@ -377,6 +389,7 @@ backend wouldn't include it.
 
 **Announcements**
 - Confirmed status changes, assignments and notes are announced through a polite live region.
+- Losing the connection is announced; getting it back shows a toast saying how many changes are being sent.
 - Errors appear as toasts.
 - The result count updates in a status region.
 - The announcer and the toast region stay available to screen readers while the detail panel hides the rest
@@ -415,14 +428,14 @@ backend wouldn't include it.
 npm test
 ```
 
-156 tests in 22 files, all deterministic: seeded data, no latency and no random failures. Slow or failing
+161 tests in 23 files, all deterministic: seeded data, no latency and no random failures. Slow or failing
 responses are set up per test.
 
 ```bash
 npm run test:e2e
 ```
 
-26 Playwright tests run against a production build in Google Chrome, with the mock API in its real service
+28 Playwright tests run against a production build in Google Chrome, with the mock API in its real service
 worker. They cover what jsdom can't: the service worker and the live-update stream, reloads and the back
 button, a phone-sized viewport with touch, and axe with color contrast in both themes. They use the Chrome
 that is already installed, locally and on GitHub's runners, so no browser has to be downloaded.
@@ -436,8 +449,8 @@ report when they fail.
 | Unit | URL parsing and serialization, retry policy, applying real-time events to the cache, the request limiter, the permission table, duration formatting | `list-query`, `query-client`, `realtime`, `async`, `permissions`, `format` |
 | Contract | The mock API over real `fetch`: search, filters, stable paging, validation, conflicts, idempotency, failure injection, the SSE stream | `mocks/*.test.ts` |
 | Hook | Request cancellation, optimistic updates, rollback, overlapping changes, a lost response retried without a duplicate | `features/incidents/api/*.test.tsx` |
-| Integration | The full app (routes, providers, toasts) driven with user-event | `incident-list`, `incident-detail`, `create-incident`, `saved-views`, `bulk-actions`, `command-palette`, `roles`, `shortcuts`, `overview`, `app`, `theme` |
-| End to end | The production build in Chrome: overview, list, detail panel, create form, saved views, bulk actions, command palette, roles, keyboard shortcuts, live updates, phone layout, axe in both themes | `e2e/*.spec.ts` |
+| Integration | The full app (routes, providers, toasts) driven with user-event | `incident-list`, `incident-detail`, `create-incident`, `saved-views`, `bulk-actions`, `command-palette`, `roles`, `shortcuts`, `overview`, `offline`, `app`, `theme` |
+| End to end | The production build in Chrome: overview, list, detail panel, create form, saved views, bulk actions, command palette, roles, keyboard shortcuts, offline, live updates, phone layout, axe in both themes | `e2e/*.spec.ts` |
 
 The integration tests cover what the brief asks for and more:
 - list rendering
@@ -466,6 +479,10 @@ but not on a real device.
 
 **Known limitations**
 - Data lives in memory: reloading the page resets it, and each tab has its own copy.
+- Changes made offline also live only in the tab. Closing it while they wait loses them, though the browser
+  asks first.
+- MSW 2.15 doesn't mark a cancelled event stream as closed, so the mock ends its stream itself when the
+  connection drops; otherwise later events would be written to the closed stream and logged as errors.
 - The narrow conflict-detection window described in decision 3.
 - The "changes your team made" count is approximate. It counts any change to incidents not on the current
   page, even ones the active filters would exclude.
@@ -481,7 +498,7 @@ but not on a real device.
 1. Add Prettier, and make the end-to-end job a required check alongside the main CI job.
 2. Run the end-to-end tests in Firefox and WebKit too, and against each preview deployment.
 3. Test with NVDA and VoiceOver.
-4. Persist mock data in IndexedDB so changes survive a reload.
+4. Persist mock data in IndexedDB so changes survive a reload, and persist the offline queue the same way.
 5. Profile the list at 100 rows per page with the React Profiler.
 
 ## Licenses
