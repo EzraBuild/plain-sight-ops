@@ -6,6 +6,7 @@ import { LogoMark } from '@/components/logo';
 import { ModeToggle } from '@/components/mode-toggle';
 import { useTheme } from '@/components/theme';
 import { focusRing } from '@/components/ui/button';
+import { CommandPalette } from '@/features/command-palette/command-palette';
 import type { LiveStatus } from '@/features/incidents/api/realtime';
 import { LiveUpdatesProvider, useLiveUpdates } from '@/features/incidents/live-updates';
 import { cn } from '@/lib/cn';
@@ -52,7 +53,8 @@ export function AppLayout() {
                 className={cn('flex items-center gap-2 rounded-sm font-medium text-foreground', focusRing)}
               >
                 <LogoMark className="size-5" />
-                AtlasOps
+                {/* Just the mark on phones, where the header is short of room. */}
+                <span className="sr-only sm:not-sr-only">AtlasOps</span>
               </Link>
               <nav aria-label="Main">
                 <NavLink
@@ -69,6 +71,7 @@ export function AppLayout() {
                 </NavLink>
               </nav>
               <div className="ml-auto flex items-center gap-3">
+                <CommandPalette />
                 {MOCKS_ENABLED && (
                   <Suspense fallback={null}>
                     <MockControls />

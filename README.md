@@ -35,6 +35,8 @@ Main workflows:
 - **Change many at once.** Tick incidents (or press X on one) and change their status or assignee together.
   Every row updates immediately and rolls back on its own if the server rejects it. One toast sums up the
   result, with a Retry button for anything that failed.
+- **Do anything from the keyboard.** Ctrl+K (Cmd+K on a Mac) opens a command palette: find an incident by ID
+  or text, change the status or assignee of the open one, add a note, apply a view, or switch theme.
 - **Report an incident.** A validated form that can't be submitted twice and keeps your input if saving
   fails.
 
@@ -51,6 +53,7 @@ It comes in light and dark themes, plus a System option that follows your operat
 | Zod 4 | One schema set for the API contract. It validates responses in the client and requests in the mock server, and drives form validation. |
 | React Hook Form | Form state with little re-rendering; pairs with the same Zod rules. |
 | Radix Dialog, Popover and Dropdown Menu | Focus trapping, Escape handling, menu keyboard support and positioning are easy to get subtly wrong by hand. |
+| cmdk | The command palette's combobox and listbox semantics and arrow-key movement; the same library behind shadcn/ui's Command. |
 | Tailwind CSS 4 | Styling with design tokens for light and dark themes, no CSS files per component. |
 | Geist and Geist Mono | The typeface pair, self-hosted through Fontsource so it works under the Content Security Policy. |
 | Sonner, Lucide | Accessible toasts; tree-shaken icons. |
@@ -120,6 +123,7 @@ src/
       create/        Create form
       components/    Badges and people display shared by the screens
     reference-data/  Users and services queries
+    command-palette/ Ctrl+K palette: incident search, actions, views, theme
   components/        App-wide UI: buttons, form controls, side sheet, feedback states, announcer
   app/               Routes, layout, providers, error pages, dev-only mock API controls
   lib/               Query client, formatting, hooks, ids, a request limiter, the simulated session
@@ -321,6 +325,8 @@ backend wouldn't include it.
 - Every control is reachable with Tab, behind a "Skip to main content" link.
 - In the list, the up and down arrow keys move between incidents and Enter opens one.
 - Escape closes the detail panel and filter popovers. Ctrl+Enter (Cmd+Enter on macOS) adds a note.
+- Ctrl+K (Cmd+K) opens the command palette from anywhere, including over the detail panel. X selects the
+  focused incident for a bulk change.
 
 **Focus management**
 - The detail panel traps focus and, when closed, returns focus to the row that opened it, or to that
@@ -328,6 +334,8 @@ backend wouldn't include it.
 - Removing a filter chip moves focus to the next chip.
 - The status and assignee controls keep focus inside themselves when their buttons change.
 - Clearing the search returns focus to the search box.
+- The command palette returns focus to where it was opened from, except for "Add a note", which moves it to
+  the note box. When the bulk action bar goes away, focus moves to the first checkbox instead of the page.
 
 **Forms**
 - Every control has a visible label.
@@ -377,7 +385,7 @@ backend wouldn't include it.
 npm test
 ```
 
-123 tests in 16 files, all deterministic: seeded data, no latency and no random failures. Slow or failing
+131 tests in 17 files, all deterministic: seeded data, no latency and no random failures. Slow or failing
 responses are set up per test.
 
 **CI.** GitHub Actions (`.github/workflows/ci.yml`) runs lint, typecheck, tests, the contrast check and the

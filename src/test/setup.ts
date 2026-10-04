@@ -19,6 +19,11 @@ if (!('ResizeObserver' in globalThis)) {
   Object.defineProperty(globalThis, 'ResizeObserver', { value: ResizeObserverStub, configurable: true, writable: true });
 }
 
+// jsdom also lacks scrollIntoView, which cmdk calls to keep the highlighted command in view.
+if (!('scrollIntoView' in Element.prototype)) {
+  Object.assign(Element.prototype, { scrollIntoView() {} });
+}
+
 // jsdom doesn't implement pointer capture either, which Sonner uses when a toast's button is pressed.
 if (!('setPointerCapture' in Element.prototype)) {
   Object.assign(Element.prototype, {
