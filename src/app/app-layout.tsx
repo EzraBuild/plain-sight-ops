@@ -7,6 +7,7 @@ import { ModeToggle } from '@/components/mode-toggle';
 import { useTheme } from '@/components/theme';
 import { focusRing } from '@/components/ui/button';
 import { CommandPalette } from '@/features/command-palette/command-palette';
+import { OfflineBanner } from '@/features/connection/offline-banner';
 import type { LiveStatus } from '@/features/incidents/api/realtime';
 import { LiveUpdatesProvider, useLiveUpdates } from '@/features/incidents/live-updates';
 import { SEARCH_INPUT_ID } from '@/features/incidents/list/search-field';
@@ -115,6 +116,7 @@ export function AppLayout() {
               </div>
             </div>
           </header>
+          <OfflineBanner />
           <main id="main-content" tabIndex={-1} className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 focus:outline-none sm:px-6">
             <Outlet />
           </main>

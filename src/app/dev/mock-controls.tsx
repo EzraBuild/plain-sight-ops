@@ -11,7 +11,7 @@ import { Label, Select } from '@/components/ui/form-controls';
 import { ROLES } from '@/domain/permissions';
 import { ROLE_DESCRIPTIONS, ROLE_LABELS, sessionKeys } from '@/features/session/session';
 import { cn } from '@/lib/cn';
-import { configureMock, getMockSettings, subscribeToMockSettings } from '@/mocks/settings';
+import { configureMock, getMockSettings, setMockOffline, subscribeToMockSettings } from '@/mocks/settings';
 
 const LATENCY_PRESETS = [
   { value: 'none', label: 'None', latency: { min: 0, max: 0 } },
@@ -134,6 +134,16 @@ export function MockControls() {
               className={cn('size-4 accent-primary', focusRing)}
             />
             Simulated teammates making changes
+          </label>
+
+          <label className="flex items-center gap-2.5 text-sm text-foreground">
+            <input
+              type="checkbox"
+              checked={settings.offline}
+              onChange={(event) => setMockOffline(event.target.checked)}
+              className={cn('size-4 accent-primary', focusRing)}
+            />
+            No connection (offline)
           </label>
         </Popover.Content>
       </Popover.Portal>
