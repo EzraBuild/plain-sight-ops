@@ -3,6 +3,7 @@ import { useLayoutEffect, useRef } from 'react';
 import type { IncidentListQuery } from '@/api/list-query';
 import { Button, focusRing } from '@/components/ui/button';
 import { cn } from '@/lib/cn';
+import { formatTimeRange } from '@/lib/format';
 import { SEVERITY_LABELS, STATUS_LABELS } from '../labels';
 import { SEARCH_INPUT_ID } from './search-field';
 import { CLEARED_FILTERS, type ListQueryUpdate } from './use-list-query';
@@ -31,6 +32,15 @@ function chipsFor(query: IncidentListQuery): Chip[] {
       label: `Service: ${service}`,
       remove: { service: query.service.filter((s) => s !== service) },
     })),
+    ...(query.createdFrom || query.createdTo
+      ? [
+          {
+            key: 'created',
+            label: `Created: ${formatTimeRange(query.createdFrom, query.createdTo)}`,
+            remove: { createdFrom: '', createdTo: '' },
+          },
+        ]
+      : []),
   ];
 }
 

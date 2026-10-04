@@ -7,6 +7,7 @@ import { Button, focusRing, IconButton } from '@/components/ui/button';
 import { Eyebrow } from '@/components/ui/feedback';
 import { FieldError, Input, Label } from '@/components/ui/form-controls';
 import { cn } from '@/lib/cn';
+import { formatTimeRange } from '@/lib/format';
 import { SEVERITY_LABELS, SORT_FIELD_LABELS, sortOrderLabel, STATUS_LABELS } from '../labels';
 import {
   deleteView,
@@ -27,6 +28,7 @@ export function describeView(query: ViewQuery): string {
     ...query.status.map((status) => STATUS_LABELS[status]),
     ...query.severity.map((severity) => SEVERITY_LABELS[severity]),
     ...query.service,
+    ...(query.createdFrom || query.createdTo ? [`created ${formatTimeRange(query.createdFrom, query.createdTo)}`] : []),
   ];
   const isDefaultSort = query.sort === DEFAULT_LIST_QUERY.sort && query.order === DEFAULT_LIST_QUERY.order;
   const filters = parts.length ? parts.join(', ') : 'No filters';
