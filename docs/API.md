@@ -90,6 +90,27 @@ page boundaries are stable and paging never repeats or skips a record.
 Response: `{ items, page, pageSize, total, totalPages }`. Items are full incidents, including notes and activity,
 so the client can show the detail view straight from list data while it refetches.
 
+### GET /api/incidents/stats
+
+The numbers behind the overview above the list:
+
+```json
+{
+  "generatedAt": "2026-08-01T12:00:00.000Z",
+  "open": { "total": 148, "unassigned": 35, "bySeverity": { "critical": 12, "high": 28, "medium": 66, "low": 42 } },
+  "byStatus": { "triggered": 38, "acknowledged": 40, "investigating": 70, "resolved": 1052 },
+  "meanTimeToAcknowledgeMs": 22200000,
+  "meanTimeToResolveMs": 66900000,
+  "createdPerHour": [3, 1, 0, 2, 4, 2, 1, 0, 2, 3, 4, 5, 3, 2, 4, 6, 5, 4, 3, 5, 6, 8, 12, 14]
+}
+```
+
+Open means any status but `resolved`. Response times average the incidents created in the last 7 days: time to
+acknowledge runs from creation to the first move out of `triggered`, time to resolve from creation to
+`resolved`. Each is `null` when there is nothing to average. `createdPerHour` covers the last 24 hours, oldest hour
+first. The mock measures these windows on the seed's timeline, so tests seeded at a fixed date get the same
+numbers on every run.
+
 ### GET /api/incidents/:id
 
 Returns the full incident, or `404 INCIDENT_NOT_FOUND`.

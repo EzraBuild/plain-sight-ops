@@ -142,6 +142,13 @@ export const handlers = [
     return HttpResponse.json(db.listIncidents(query.data));
   }),
 
+  // Before /incidents/:incidentId, so "stats" is never read as an incident id.
+  http.get(`${API}/incidents/stats`, async ({ request }) => {
+    const network = await simulateNetwork(request);
+    if (network instanceof Response) return network;
+    return HttpResponse.json(db.getIncidentStats());
+  }),
+
   http.get<IncidentParams>(`${API}/incidents/:incidentId`, async ({ request, params }) => {
     const network = await simulateNetwork(request);
     if (network instanceof Response) return network;

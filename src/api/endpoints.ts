@@ -3,6 +3,7 @@ import { apiRequest } from './client';
 import { toListSearchParams, type IncidentListQuery } from './list-query';
 import {
   incidentListResponseSchema,
+  incidentStatsSchema,
   incidentNoteSchema,
   incidentSchema,
   serviceListResponseSchema,
@@ -19,6 +20,10 @@ const incidentPath = (id: string) => `/incidents/${encodeURIComponent(id)}`;
 
 export function fetchIncidents(query: IncidentListQuery, signal?: AbortSignal) {
   return apiRequest(`/incidents?${toListSearchParams(query)}`, { schema: incidentListResponseSchema, signal });
+}
+
+export function fetchIncidentStats(signal?: AbortSignal) {
+  return apiRequest('/incidents/stats', { schema: incidentStatsSchema, signal });
 }
 
 export function fetchIncident(id: string, signal?: AbortSignal) {

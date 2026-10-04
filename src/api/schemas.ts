@@ -160,6 +160,26 @@ export type UserListResponse = z.infer<typeof userListResponseSchema>;
 export const serviceListResponseSchema = z.object({ items: z.array(z.string()) });
 export type ServiceListResponse = z.infer<typeof serviceListResponseSchema>;
 
+const count = z.number().int().nonnegative();
+
+/** GET /api/incidents/stats: the numbers behind the overview above the list. */
+export const incidentStatsSchema = z.object({
+  generatedAt: isoDateTime,
+  open: z.object({
+    total: count,
+    unassigned: count,
+    bySeverity: z.record(incidentSeveritySchema, count),
+  }),
+  byStatus: z.record(incidentStatusSchema, count),
+  /** Incidents created in the last 7 days, from creation to the first move out of triggered. Null with no data. */
+  meanTimeToAcknowledgeMs: z.number().nonnegative().nullable(),
+  /** Incidents created in the last 7 days, from creation to resolved. Null with no data. */
+  meanTimeToResolveMs: z.number().nonnegative().nullable(),
+  /** Incidents created in each of the last 24 hours, oldest hour first. */
+  createdPerHour: z.array(count).length(24),
+});
+export type IncidentStats = z.infer<typeof incidentStatsSchema>;
+
 /** GET /api/me: who is signed in and what their role allows. */
 export const sessionSchema = z.object({
   user: userSummarySchema,
