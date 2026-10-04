@@ -45,6 +45,8 @@ export function applyIncidentEvent(queryClient: QueryClient, event: IncidentEven
   // A changed row may now belong under a different filter or sort position.
   // Mark lists stale without refetching so the table doesn't shift under the user.
   void queryClient.invalidateQueries({ queryKey: incidentKeys.lists(), refetchType: 'none' });
+  // The overview only shows counts, which can't move under the user's cursor, so it refreshes right away.
+  void queryClient.invalidateQueries({ queryKey: incidentKeys.stats() });
 }
 
 function parseEvent(data: unknown): IncidentEvent | undefined {
