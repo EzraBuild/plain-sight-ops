@@ -29,7 +29,7 @@ import {
   UserPlus,
   type LucideIcon,
 } from 'lucide-react';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useEffectEvent, useRef, useState, type ReactNode } from 'react';
 import { useLocation, useMatch, useNavigate } from 'react-router';
 import { toast } from 'sonner';
 import { fetchIncidents } from '@/api/endpoints';
@@ -50,6 +50,7 @@ import { usePermissions } from '@/features/session/session';
 import { openShortcutsHelp } from '@/features/shortcuts/shortcuts-dialog';
 import { describeView } from '@/features/incidents/list/views-menu';
 import { cn } from '@/lib/cn';
+import { focusedElement, restoreFocus } from '@/lib/focus';
 import { useDebouncedValue } from '@/lib/hooks';
 import { modifierKeyLabel, useSingleKeyShortcuts } from '@/lib/hotkeys';
 import { CURRENT_USER } from '@/lib/session';
@@ -283,7 +284,15 @@ const THEME_COMMANDS: Record<Theme, { label: string; icon: LucideIcon }> = {
   system: { label: 'System theme', icon: Monitor },
 };
 
-function PaletteContent({ close, focusAfterClose }: { close: () => void; focusAfterClose: (elementId: string) => void }) {
+function PaletteContent({
+  close,
+  focusAfterClose,
+  runAfterClose,
+}: {
+  close: () => void;
+  focusAfterClose: (elementId: string) => void;
+  runAfterClose: (action: () => void) => void;
+}) {
   const [search, setSearch] = useState('');
   const navigate = useNavigate();
   const { pathname, search: locationSearch } = useLocation();
@@ -341,10 +350,8 @@ function PaletteContent({ close, focusAfterClose }: { close: () => void; focusAf
     keywords: ['keys', 'hotkeys', 'help'],
     icon: Keyboard,
     shortcut: '?',
-    run: () => {
-      close();
-      openShortcutsHelp();
-    },
+    // After the palette has closed and handed focus back, so the help dialog returns it to the same place.
+    run: () => runAfterClose(openShortcutsHelp),
   });
 
   const themes = THEMES.map(
@@ -422,12 +429,22 @@ export function CommandPalette() {
   const [modifier] = useState(modifierKeyLabel);
   // Set when a command wants focus somewhere specific once the palette has closed.
   const focusTarget = useRef<string | null>(null);
+  // Where focus was when the palette opened: with Ctrl+K that isn't the trigger button.
+  const opener = useRef<HTMLElement | null>(null);
+  const afterClose = useRef<(() => void) | null>(null);
+
+  const changeOpen = (next: boolean) => {
+    if (next) opener.current = focusedElement();
+    setOpen(next);
+  };
+
+  const toggle = useEffectEvent(() => changeOpen(!open));
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key.toLowerCase() !== 'k' || !(event.metaKey || event.ctrlKey) || event.altKey || event.shiftKey) return;
       event.preventDefault();
-      setOpen((current) => !current);
+      toggle();
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
@@ -436,7 +453,7 @@ export function CommandPalette() {
   const close = () => setOpen(false);
 
   return (
-    <Dialog.Root open={open} onOpenChange={setOpen}>
+    <Dialog.Root open={open} onOpenChange={changeOpen}>
       <Dialog.Trigger
         aria-label="Search or run a command"
         aria-keyshortcuts="Control+K Meta+K"
@@ -457,10 +474,17 @@ export function CommandPalette() {
             const targetId = focusTarget.current;
             focusTarget.current = null;
             const target = targetId ? document.getElementById(targetId) : null;
+            const back = opener.current;
+            opener.current = null;
             if (target) {
               event.preventDefault();
               target.focus();
+            } else if (restoreFocus(back)) {
+              event.preventDefault();
             }
+            const next = afterClose.current;
+            afterClose.current = null;
+            next?.();
           }}
           className="fixed top-[12vh] left-1/2 z-50 w-[calc(100%-2rem)] max-w-xl -translate-x-1/2 overflow-hidden rounded-lg border bg-popover text-foreground shadow-2xl shadow-black/20 motion-safe:animate-fade-in"
         >
@@ -469,6 +493,10 @@ export function CommandPalette() {
             close={close}
             focusAfterClose={(elementId) => {
               focusTarget.current = elementId;
+              close();
+            }}
+            runAfterClose={(action) => {
+              afterClose.current = action;
               close();
             }}
           />
