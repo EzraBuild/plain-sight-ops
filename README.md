@@ -248,6 +248,11 @@ borders instead of shadows, and near-square corners.
   colors. Components never use raw palette colors, except the severity and status badges, which carry their own
   light and dark variants.
 - **Corners.** All corner radii derive from one `--radius` variable. Raise it to soften the whole UI.
+- **Card details.** The overview cards carry heavier bracket marks on their corners, a `////` hatch fading out
+  from the top corner, and a field of small squares along the bottom that keep lighting up and fading out
+  (`src/components/ui/decor.tsx`). The hatch and the dot grid are SVG tiles used as masks over theme colors, so
+  they stay crisp and follow light and dark mode. The twinkle is CSS that only animates opacity, about 36 dots
+  per card, and stops for reduced motion. All of it is hidden from screen readers and lets clicks through.
 - **Light, dark and system themes.** The toggle in the header follows shadcn/ui's mode toggle. The choice is
   saved in the browser, and System follows the OS setting, including live changes. A tiny same-origin script
   (`public/theme.js`) applies the saved theme before the app loads so dark mode never flashes white.
@@ -415,9 +420,11 @@ backend wouldn't include it.
   both named "Severity" were found.
 - ESLint runs eslint-plugin-jsx-a11y on every change. It caught `aria-invalid` on the severity radio buttons,
   which ARIA doesn't support there; the error is linked to the group instead.
-- The end-to-end tests run axe in Chrome, color contrast included, on the list with incidents selected, the
-  detail panel, the create form with errors, the views menu and the command palette, in both themes. No
-  violations.
+- The end-to-end tests run axe in Chrome on the list with incidents selected, the detail panel, the create
+  form with errors, the views menu and the command palette, in both themes. No violations. Its contrast check
+  is only partial, though: axe 4.13 can't read the `oklch(... none)` colors Tailwind's grays compute to, so it
+  marks most text as "needs review" rather than passing or failing it. `npm run check:contrast` is what
+  actually covers contrast.
 
 **Known limitations**
 - Not yet tested with a screen reader (NVDA, JAWS or VoiceOver).
@@ -439,7 +446,7 @@ npm run test:e2e
 
 28 Playwright tests run against a production build in Google Chrome, with the mock API in its real service
 worker. They cover what jsdom can't: the service worker and the live-update stream, reloads and the back
-button, a phone-sized viewport with touch, and axe with color contrast in both themes. They use the Chrome
+button, a phone-sized viewport with touch, and axe in both themes. They use the Chrome
 that is already installed, locally and on GitHub's runners, so no browser has to be downloaded.
 
 **CI.** GitHub Actions (`.github/workflows/ci.yml`) runs two jobs on every pull request and every push to
