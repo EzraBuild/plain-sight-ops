@@ -9,6 +9,7 @@ import { focusRing } from '@/components/ui/button';
 import { CommandPalette } from '@/features/command-palette/command-palette';
 import type { LiveStatus } from '@/features/incidents/api/realtime';
 import { LiveUpdatesProvider, useLiveUpdates } from '@/features/incidents/live-updates';
+import { ROLE_LABELS, useSession } from '@/features/session/session';
 import { cn } from '@/lib/cn';
 
 const MOCKS_ENABLED = import.meta.env.VITE_ENABLE_MOCKS !== 'false';
@@ -30,6 +31,18 @@ function LiveIndicator() {
       <span className={cn('size-2 rounded-full', dot)} aria-hidden />
       <span className="sr-only">Real-time updates:</span>
       {label}
+    </span>
+  );
+}
+
+/** The signed-in role, so it's clear why some controls are missing. Hidden on phones for space. */
+function RoleBadge() {
+  const { data } = useSession();
+  if (!data) return null;
+  return (
+    <span className="hidden items-center rounded-sm border px-1.5 py-0.5 font-mono text-[11px] font-medium tracking-wider text-muted-foreground uppercase sm:inline-flex">
+      <span className="sr-only">Signed in as</span>
+      {ROLE_LABELS[data.role]}
     </span>
   );
 }
@@ -78,6 +91,7 @@ export function AppLayout() {
                   </Suspense>
                 )}
                 <LiveIndicator />
+                <RoleBadge />
                 <ModeToggle />
               </div>
             </div>

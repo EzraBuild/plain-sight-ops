@@ -5,12 +5,14 @@ import { useAnnounce } from '@/components/announcer';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/feedback';
 import { INCIDENT_STATUSES, STATUS_TRANSITIONS, type IncidentStatus } from '@/domain/incident';
+import { usePermissions } from '@/features/session/session';
 import { cn } from '@/lib/cn';
 import { useUpdateIncidentStatus } from '../api/mutations';
 import { STATUS_LABELS, transitionLabel } from '../labels';
 
 export function StatusControl({ incident }: { incident: Incident }) {
   const updateStatus = useUpdateIncidentStatus(incident.id);
+  const permissions = usePermissions();
   const announce = useAnnounce();
   const groupRef = useRef<HTMLDivElement>(null);
   const restoreFocus = useRef(false);
@@ -41,6 +43,10 @@ export function StatusControl({ incident }: { incident: Incident }) {
   };
 
   const currentStep = INCIDENT_STATUSES.indexOf(incident.status);
+  const canChange = permissions.canChangeStatusFrom(incident.status);
+  const notAllowed = permissions.canChangeStatus
+    ? 'Only admins can reopen a resolved incident.'
+    : "Your role can't change the status.";
 
   return (
     <div className="space-y-4">
@@ -66,27 +72,30 @@ export function StatusControl({ incident }: { incident: Incident }) {
         })}
       </ol>
 
-      <div ref={groupRef} role="group" aria-label="Change status" className="flex flex-wrap items-center gap-2">
-        {STATUS_TRANSITIONS[incident.status].map((status, index) => (
-          <Button
-            key={status}
-            size="sm"
-            variant={index === 0 ? 'primary' : 'secondary'}
-            // aria-disabled rather than disabled: a disabled button can't hold focus.
-            aria-disabled={updateStatus.isPending || undefined}
-            className="aria-disabled:cursor-not-allowed aria-disabled:opacity-60"
-            onClick={() => change(status)}
-          >
-            {transitionLabel(incident.status, status)}
-          </Button>
-        ))}
-        {updateStatus.isPending && (
-          <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
-            <Spinner className="size-3.5" />
-            Saving
-          </span>
-        )}
-      </div>
+      {!canChange && permissions.role && <p className="text-xs text-muted-foreground">{notAllowed}</p>}
+      {canChange && (
+        <div ref={groupRef} role="group" aria-label="Change status" className="flex flex-wrap items-center gap-2">
+          {STATUS_TRANSITIONS[incident.status].map((status, index) => (
+            <Button
+              key={status}
+              size="sm"
+              variant={index === 0 ? 'primary' : 'secondary'}
+              // aria-disabled rather than disabled: a disabled button can't hold focus.
+              aria-disabled={updateStatus.isPending || undefined}
+              className="aria-disabled:cursor-not-allowed aria-disabled:opacity-60"
+              onClick={() => change(status)}
+            >
+              {transitionLabel(incident.status, status)}
+            </Button>
+          ))}
+          {updateStatus.isPending && (
+            <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
+              <Spinner className="size-3.5" />
+              Saving
+            </span>
+          )}
+        </div>
+      )}
     </div>
   );
 }

@@ -6,8 +6,10 @@ import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/feedback';
 import { Label, Select } from '@/components/ui/form-controls';
 import { useUsers } from '@/features/reference-data/queries';
+import { usePermissions } from '@/features/session/session';
 import { CURRENT_USER } from '@/lib/session';
 import { useAssignIncident } from '../api/mutations';
+import { AssigneeName } from '../components/people';
 
 /**
  * Picking a person doesn't save on its own: on some platforms the arrow keys
@@ -18,7 +20,9 @@ export function AssigneeControl({ incident }: { incident: Incident }) {
   const users = useUsers();
   const assign = useAssignIncident(incident.id);
   const announce = useAnnounce();
+  const permissions = usePermissions();
   const selectRef = useRef<HTMLSelectElement>(null);
+  const nameRef = useRef<HTMLParagraphElement>(null);
   const selectId = `assignee-${incident.id}`;
 
   const currentId = incident.assignee?.id ?? '';
@@ -39,6 +43,48 @@ export function AssigneeControl({ incident }: { incident: Incident }) {
       { assignee },
       { onSuccess: () => announce(assignee ? `Assigned to ${assignee.name}.` : 'Incident unassigned.') },
     );
+
+  // Without permission to assign anyone, show who has it, plus "Assign to me" if the role can take it.
+  if (!permissions.canAssignTo(null)) {
+    const canTake = permissions.canAssignTo(CURRENT_USER.id) && currentId !== CURRENT_USER.id;
+    return (
+      <div className="space-y-2">
+        <div className="flex flex-wrap items-center gap-3">
+          <p ref={nameRef} tabIndex={-1} className="text-sm text-foreground focus:outline-none">
+            <AssigneeName assignee={incident.assignee} />
+          </p>
+          {canTake && (
+            <Button
+              size="sm"
+              variant="secondary"
+              disabled={assign.isPending}
+              onClick={() => {
+                // The button goes away once assigned; keep focus on the assignee.
+                nameRef.current?.focus();
+                save(CURRENT_USER);
+              }}
+            >
+              <UserPlus className="size-4" aria-hidden />
+              Assign to me
+            </Button>
+          )}
+          {assign.isPending && (
+            <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
+              <Spinner className="size-3.5" />
+              Saving
+            </span>
+          )}
+        </div>
+        {permissions.role && (
+          <p className="text-xs text-muted-foreground">
+            {permissions.canAssignTo(CURRENT_USER.id)
+              ? 'Only admins can assign someone else or unassign.'
+              : "Your role can't change the assignee."}
+          </p>
+        )}
+      </div>
+    );
+  }
 
   return (
     <form

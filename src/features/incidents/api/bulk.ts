@@ -53,6 +53,7 @@ export function describeBulkFailure(error: unknown): string {
   if (!isApiError(error)) return 'failed';
   if (error.isConflict) return 'changed by someone else';
   if (error.isNotFound) return 'no longer exists';
+  if (error.isForbidden) return 'not allowed for your role';
   if (error.code === 'INVALID_STATUS_TRANSITION') return 'status change not allowed';
   if (error.kind === 'network' || error.kind === 'timeout') return "couldn't reach the server";
   return 'server error';

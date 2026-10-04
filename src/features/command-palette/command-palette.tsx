@@ -44,6 +44,7 @@ import { incidentKeys } from '@/features/incidents/api/query-keys';
 import { StatusBadge } from '@/features/incidents/components/badges';
 import { STATUS_LABELS, transitionLabel } from '@/features/incidents/labels';
 import { SUGGESTED_VIEWS, useSavedViews, viewSearch } from '@/features/incidents/list/saved-views';
+import { usePermissions } from '@/features/session/session';
 import { describeView } from '@/features/incidents/list/views-menu';
 import { cn } from '@/lib/cn';
 import { useDebouncedValue } from '@/lib/hooks';
@@ -179,6 +180,7 @@ function OpenIncidentCommands({
   const updateStatus = useUpdateIncidentStatus(incidentId);
   const assign = useAssignIncident(incidentId);
   const announce = useAnnounce();
+  const permissions = usePermissions();
   if (!incident) return null;
 
   // The palette closes before the change is saved, and a mutate() callback
@@ -191,7 +193,7 @@ function OpenIncidentCommands({
     );
 
   const commands: PaletteCommand[] = [
-    ...STATUS_TRANSITIONS[incident.status].map((status) => ({
+    ...(permissions.canChangeStatusFrom(incident.status) ? STATUS_TRANSITIONS[incident.status] : []).map((status) => ({
       id: `status-${status}`,
       label: transitionLabel(incident.status, status),
       hint: `Move to ${STATUS_LABELS[status]}`,
@@ -202,7 +204,7 @@ function OpenIncidentCommands({
         afterSave(updateStatus.mutateAsync({ status }), `Status changed to ${STATUS_LABELS[status]}.`);
       },
     })),
-    ...(incident.assignee?.id === CURRENT_USER.id
+    ...(incident.assignee?.id === CURRENT_USER.id || !permissions.canAssignTo(CURRENT_USER.id)
       ? []
       : [
           {
@@ -216,7 +218,7 @@ function OpenIncidentCommands({
             },
           },
         ]),
-    ...(incident.assignee
+    ...(incident.assignee && permissions.canAssignTo(null)
       ? [
           {
             id: 'unassign',
@@ -230,13 +232,17 @@ function OpenIncidentCommands({
           },
         ]
       : []),
-    {
-      id: 'add-note',
-      label: 'Add a note',
-      keywords: ['comment', 'write', 'update'],
-      icon: MessageSquarePlus,
-      run: () => focusAfterClose(`note-${incident.id}`),
-    },
+    ...(permissions.canAddNote
+      ? [
+          {
+            id: 'add-note',
+            label: 'Add a note',
+            keywords: ['comment', 'write', 'update'],
+            icon: MessageSquarePlus,
+            run: () => focusAfterClose(`note-${incident.id}`),
+          },
+        ]
+      : []),
     {
       id: 'copy-link',
       label: 'Copy link',
@@ -268,6 +274,7 @@ function PaletteContent({ close, focusAfterClose }: { close: () => void; focusAf
   const { pathname, search: locationSearch } = useLocation();
   const { theme, setTheme } = useTheme();
   const savedViews = useSavedViews();
+  const permissions = usePermissions();
   const matchedId = useMatch('/incidents/:incidentId')?.params.incidentId;
   const openIncidentId = matchedId === 'new' ? undefined : matchedId;
 
@@ -299,13 +306,17 @@ function PaletteContent({ close, focusAfterClose }: { close: () => void; focusAf
       icon: List,
       run: () => go({ pathname: '/incidents', search: listSearch }),
     },
-    {
-      id: 'go-new',
-      label: 'Report a new incident',
-      keywords: ['go', 'create', 'add', 'new'],
-      icon: FilePlus,
-      run: () => go({ pathname: '/incidents/new', search: listSearch }),
-    },
+    ...(permissions.canCreate
+      ? [
+          {
+            id: 'go-new',
+            label: 'Report a new incident',
+            keywords: ['go', 'create', 'add', 'new'],
+            icon: FilePlus,
+            run: () => go({ pathname: '/incidents/new', search: listSearch }),
+          },
+        ]
+      : []),
   ];
 
   const themes = THEMES.map(
