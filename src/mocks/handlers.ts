@@ -64,6 +64,10 @@ function respond<T extends JsonBodyType>(result: db.DbResult<T>, successStatus =
  * request should fail, otherwise to the overrides for the handler to use.
  */
 async function simulateNetwork(request: Request): Promise<Response | RequestOverrides> {
+  // No connection, simulated from the Mock API panel or real (the browser says it's offline).
+  if (getMockSettings().offline || (typeof navigator !== 'undefined' && navigator.onLine === false)) {
+    return HttpResponse.error();
+  }
   const overrides = readOverrides(request.headers);
   await delay(overrides.delay ?? sampleLatency());
 
@@ -228,16 +232,21 @@ export function createRealtimeHandlers() {
   return [
     sse<Record<IncidentEventType, IncidentEvent>>(`${API}/incidents/events`, ({ client, request }) => {
       client.send({ retry: SSE_RETRY_MS });
+      let closed = false;
+      const close = () => {
+        if (closed) return;
+        closed = true;
+        unsubscribe();
+        release();
+        window.removeEventListener('offline', close);
+      };
       const unsubscribe = subscribeToEvents((event) => client.send({ event: event.type, data: event }));
       const release = retainSimulator();
-      request.signal.addEventListener(
-        'abort',
-        () => {
-          unsubscribe();
-          release();
-        },
-        { once: true },
-      );
+      request.signal.addEventListener('abort', close, { once: true });
+      // A dropped connection ends the stream, as it would on a real network. Waiting for the
+      // browser to cancel isn't enough: MSW 2.15 doesn't mark a cancelled stream as closed, so
+      // later events would be written to it and logged as errors.
+      window.addEventListener('offline', close);
     }),
   ];
 }

@@ -1,4 +1,4 @@
-import { CircleAlert, RefreshCw, SearchX, X } from 'lucide-react';
+import { CircleAlert, RefreshCw, SearchX, WifiOff, X } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router';
 import { getErrorMessage, isApiError } from '@/api/errors';
@@ -57,6 +57,15 @@ export function IncidentDrawer() {
           }
         >
           {notFound ? 'It may have been removed, or the link is wrong.' : getErrorMessage(detail.error)}
+        </EmptyState>
+      </>
+    );
+  } else if (detail.fetchStatus === 'paused') {
+    content = (
+      <>
+        <DrawerHeader title="You're offline" />
+        <EmptyState icon={WifiOff} title={`${incidentId} hasn't loaded yet`}>
+          It will load as soon as the connection is back.
         </EmptyState>
       </>
     );

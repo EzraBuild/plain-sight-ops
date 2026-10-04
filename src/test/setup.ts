@@ -1,4 +1,5 @@
 import '@testing-library/jest-dom/vitest';
+import { onlineManager } from '@tanstack/react-query';
 import { cleanup, configure } from '@testing-library/react';
 import { afterAll, afterEach, beforeAll, beforeEach } from 'vitest';
 import { resetDb } from '@/mocks/db';
@@ -43,6 +44,8 @@ beforeEach(() => {
 afterEach(() => {
   // Vitest runs without globals, so Testing Library can't register its own cleanup.
   cleanup();
+  // Online state is global to TanStack Query; a test that ends offline mustn't leak into the next one.
+  onlineManager.setOnline(true);
   localStorage.clear();
   document.documentElement.classList.remove("dark");
   server.resetHandlers();

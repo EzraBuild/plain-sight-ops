@@ -23,6 +23,8 @@ export interface MockSettings {
   simulateActivity: boolean;
   /** The signed-in user's role, returned by GET /api/me and enforced on every change. */
   role: Role;
+  /** No connection: every request fails like a dropped network. Not saved, so a reload is back online. */
+  offline: boolean;
 }
 
 export const DETERMINISTIC_SETTINGS: Readonly<MockSettings> = Object.freeze({
@@ -31,6 +33,7 @@ export const DETERMINISTIC_SETTINGS: Readonly<MockSettings> = Object.freeze({
   conflictRate: 0,
   simulateActivity: false,
   role: 'admin',
+  offline: false,
 });
 
 export const REALISTIC_SETTINGS: Readonly<MockSettings> = Object.freeze({
@@ -39,6 +42,7 @@ export const REALISTIC_SETTINGS: Readonly<MockSettings> = Object.freeze({
   conflictRate: 0.03,
   simulateActivity: true,
   role: 'admin',
+  offline: false,
 });
 
 let settings: MockSettings = { ...DETERMINISTIC_SETTINGS };
@@ -51,6 +55,16 @@ export function getMockSettings(): Readonly<MockSettings> {
 export function configureMock(patch: Partial<MockSettings>): void {
   settings = { ...settings, ...patch };
   listeners.forEach((listener) => listener(settings));
+}
+
+/**
+ * Simulates losing or regaining the connection. Besides failing requests, it
+ * fires the browser's own offline and online events, so the app reacts
+ * exactly as it would to a real dropout.
+ */
+export function setMockOffline(offline: boolean): void {
+  configureMock({ offline });
+  window.dispatchEvent(new Event(offline ? 'offline' : 'online'));
 }
 
 export function subscribeToMockSettings(listener: (settings: MockSettings) => void): () => void {

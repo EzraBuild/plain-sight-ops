@@ -2,6 +2,7 @@ import { useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { useEffect, useEffectEvent, useState } from 'react';
 import { API_BASE_PATH } from '@/api/client';
 import { INCIDENT_EVENT_TYPES, incidentEventSchema, type IncidentEvent } from '@/api/schemas';
+import { useOnline } from '@/lib/online';
 import { hasPendingChanges, updateCachedIncident } from './cache';
 import { incidentKeys } from './query-keys';
 
@@ -62,7 +63,8 @@ function parseEvent(data: unknown): IncidentEvent | undefined {
 /**
  * Subscribes to the incident event stream for as long as the component is
  * mounted. EventSource reconnects on its own; after a reconnect everything is
- * refetched because events may have been missed in the meantime.
+ * refetched because events may have been missed in the meantime. While the
+ * app is offline the stream is closed, and it opens again on reconnect.
  */
 export function useIncidentEvents(onEvent?: (event: IncidentEvent) => void): LiveStatus {
   const queryClient = useQueryClient();
@@ -70,9 +72,10 @@ export function useIncidentEvents(onEvent?: (event: IncidentEvent) => void): Liv
     typeof EventSource === 'undefined' ? 'unsupported' : 'connecting',
   );
   const notify = useEffectEvent((event: IncidentEvent) => onEvent?.(event));
+  const online = useOnline();
 
   useEffect(() => {
-    if (typeof EventSource === 'undefined') return;
+    if (typeof EventSource === 'undefined' || !online) return;
 
     const source = new EventSource(`${API_BASE_PATH}/incidents/events`);
     let hasConnected = false;
@@ -93,7 +96,8 @@ export function useIncidentEvents(onEvent?: (event: IncidentEvent) => void): Liv
     source.onerror = () => setStatus(source.readyState === EventSource.CLOSED ? 'offline' : 'reconnecting');
 
     return () => source.close();
-  }, [queryClient]);
+  }, [queryClient, online]);
 
-  return status;
+  if (status === 'unsupported') return status;
+  return online ? status : 'offline';
 }

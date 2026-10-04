@@ -267,12 +267,17 @@ export function CreateIncidentPage() {
           )}
         </fieldset>
 
-        <div className="mt-8 flex flex-col-reverse gap-3 border-t pt-6 sm:flex-row sm:justify-end">
+        <div className="mt-8 flex flex-col-reverse gap-3 border-t pt-6 sm:flex-row sm:items-center sm:justify-end">
+          {createIncident.isPaused && (
+            <p className="text-xs text-muted-foreground sm:mr-auto">
+              You&apos;re offline. The incident will be created when the connection is back.
+            </p>
+          )}
           <Link to={listLink} className={buttonClasses({ className: 'justify-center' })}>
             Cancel
           </Link>
           <Button type="submit" variant="primary" isLoading={createIncident.isPending} className="justify-center">
-            {createIncident.isPending ? 'Creating incident' : 'Create incident'}
+            {createIncident.isPaused ? 'Waiting for connection' : createIncident.isPending ? 'Creating incident' : 'Create incident'}
           </Button>
         </div>
       </form>

@@ -1,5 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { CircleAlert, CircleCheck, Plus, RefreshCw, SearchX } from 'lucide-react';
+import { CircleAlert, CircleCheck, Plus, RefreshCw, SearchX, WifiOff } from 'lucide-react';
 import { useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Link, Outlet, useLocation, useMatch } from 'react-router';
 import { getErrorMessage } from '@/api/errors';
@@ -93,7 +93,7 @@ export function IncidentListPage() {
   const isDesktop = useMediaQuery('(min-width: 768px)');
   const services = useServices();
   const incidents = useIncidents(query);
-  const { data, error, isPending, isError, isFetching, isPlaceholderData, refetch } = incidents;
+  const { data, error, isPending, isError, isFetching, isPlaceholderData, fetchStatus, refetch } = incidents;
 
   const visibleIds = useMemo(() => new Set(data?.items.map((incident) => incident.id)), [data]);
   const missedUpdates = useMissedUpdates(visibleIds, search);
@@ -171,7 +171,13 @@ export function IncidentListPage() {
   const filtered = hasActiveFilters(query);
 
   let results;
-  if (isPending) {
+  if (isPending && fetchStatus === 'paused') {
+    results = (
+      <EmptyState icon={WifiOff} title="You're offline">
+        This page hasn&apos;t loaded yet. It will load as soon as the connection is back.
+      </EmptyState>
+    );
+  } else if (isPending) {
     results = <ResultsSkeleton rows={Math.min(query.pageSize, 10)} />;
   } else if (isError && !data) {
     results = (
@@ -326,6 +332,12 @@ export function IncidentListPage() {
               <RefreshCw className="size-3.5" aria-hidden />
               Refresh list
             </Button>
+          </Notice>
+        )}
+
+        {isPlaceholderData && fetchStatus === 'paused' && (
+          <Notice tone="warning">
+            <p>You&apos;re offline, so this is still the previous page. The new one will load when the connection is back.</p>
           </Notice>
         )}
 
