@@ -4,8 +4,9 @@ import { dataRows, expect, expectNoA11yViolations, openList, test } from './fixt
 test.slow();
 
 /**
- * axe in a real browser, so unlike the jsdom tests this includes color
- * contrast, in both themes.
+ * axe in a real browser, in both themes. Its contrast check can't read the
+ * oklch(... none) colors Tailwind's grays compute to and leaves those for
+ * review, so contrast is covered by npm run check:contrast instead.
  */
 for (const theme of ['light', 'dark'] as const) {
   test.describe(`${theme} theme`, () => {
