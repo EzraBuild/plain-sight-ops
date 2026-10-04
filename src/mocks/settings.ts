@@ -10,6 +10,7 @@
  *   X-Mock-Failure: 400|404|409|500|503|timeout|network
  *   X-Mock-Conflict: true                    simulate a concurrent edit (409)
  */
+import type { Role } from '@/domain/permissions';
 import { runtimeRandom } from './random';
 
 export interface MockSettings {
@@ -20,6 +21,8 @@ export interface MockSettings {
   conflictRate: number;
   /** Let simulated teammates change incidents in the background (SSE). */
   simulateActivity: boolean;
+  /** The signed-in user's role, returned by GET /api/me and enforced on every change. */
+  role: Role;
 }
 
 export const DETERMINISTIC_SETTINGS: Readonly<MockSettings> = Object.freeze({
@@ -27,6 +30,7 @@ export const DETERMINISTIC_SETTINGS: Readonly<MockSettings> = Object.freeze({
   failureRate: 0,
   conflictRate: 0,
   simulateActivity: false,
+  role: 'admin',
 });
 
 export const REALISTIC_SETTINGS: Readonly<MockSettings> = Object.freeze({
@@ -34,6 +38,7 @@ export const REALISTIC_SETTINGS: Readonly<MockSettings> = Object.freeze({
   failureRate: 0.03,
   conflictRate: 0.03,
   simulateActivity: true,
+  role: 'admin',
 });
 
 let settings: MockSettings = { ...DETERMINISTIC_SETTINGS };

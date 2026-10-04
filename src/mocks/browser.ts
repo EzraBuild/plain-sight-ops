@@ -4,6 +4,7 @@
  */
 import { setupWorker } from 'msw/browser';
 import { z } from 'zod';
+import { ROLES } from '@/domain/permissions';
 import { createRealtimeHandlers, handlers } from './handlers';
 import { configureMock, REALISTIC_SETTINGS, subscribeToMockSettings, type MockSettings } from './settings';
 
@@ -16,6 +17,7 @@ const persistedSettingsSchema = z
     failureRate: probability,
     conflictRate: probability,
     simulateActivity: z.boolean(),
+    role: z.enum(ROLES),
   })
   .partial();
 

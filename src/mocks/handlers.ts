@@ -17,11 +17,13 @@ import {
   type IncidentEvent,
   type IncidentEventType,
 } from '@/api/schemas';
+import { can, canAssignTo, canChangeStatusFrom } from '@/domain/permissions';
 import { CURRENT_USER, TEAM_USERS } from './data/catalog';
 import * as db from './db';
 import { subscribeToEvents } from './events';
 import { runtimeRandom } from './random';
 import {
+  getMockSettings,
   readOverrides,
   rollConflict,
   rollFailure,
@@ -110,11 +112,26 @@ function fieldErrorsOf(error: z.ZodError): Record<string, string[]> {
 
 const invalid = (error: z.ZodError, message?: string) => respond(db.validationError(fieldErrorsOf(error), message));
 
+/** The signed-in user's role. A real server would read it from the session; the mock reads its settings. */
+const currentRole = () => getMockSettings().role;
+
+const forbidden = () =>
+  HttpResponse.json<ApiErrorBody>(
+    { code: 'FORBIDDEN', message: 'Your role does not allow this action.' },
+    { status: 403 },
+  );
+
 // ---------------------------------------------------------------------------
 // Handlers
 // ---------------------------------------------------------------------------
 
 export const handlers = [
+  http.get(`${API}/me`, async ({ request }) => {
+    const network = await simulateNetwork(request);
+    if (network instanceof Response) return network;
+    return HttpResponse.json({ user: CURRENT_USER, role: currentRole() });
+  }),
+
   http.get(`${API}/incidents`, async ({ request }) => {
     const network = await simulateNetwork(request);
     if (network instanceof Response) return network;
@@ -135,6 +152,7 @@ export const handlers = [
     const network = await simulateNetwork(request);
     if (network instanceof Response) return network;
 
+    if (!can(currentRole(), 'createIncident')) return forbidden();
     const body = createIncidentRequestSchema.safeParse(await readJson(request));
     if (!body.success) return invalid(body.error);
 
@@ -148,6 +166,8 @@ export const handlers = [
 
     const body = updateStatusRequestSchema.safeParse(await readJson(request));
     if (!body.success) return invalid(body.error, 'The status update is invalid.');
+    const current = db.getIncident(params.incidentId);
+    if (current.ok && !canChangeStatusFrom(currentRole(), current.value.status)) return forbidden();
 
     maybeSimulateConcurrentEdit(params.incidentId, network, body.data.version);
     return respond(db.updateIncidentStatus(params.incidentId, body.data, CURRENT_USER));
@@ -159,6 +179,7 @@ export const handlers = [
 
     const body = assignIncidentRequestSchema.safeParse(await readJson(request));
     if (!body.success) return invalid(body.error, 'The assignment is invalid.');
+    if (!canAssignTo(currentRole(), body.data.assigneeId, CURRENT_USER.id)) return forbidden();
 
     maybeSimulateConcurrentEdit(params.incidentId, network, body.data.version);
     return respond(db.assignIncident(params.incidentId, body.data, CURRENT_USER));
@@ -168,6 +189,7 @@ export const handlers = [
     const network = await simulateNetwork(request);
     if (network instanceof Response) return network;
 
+    if (!can(currentRole(), 'addNote')) return forbidden();
     const body = addNoteRequestSchema.safeParse(await readJson(request));
     if (!body.success) return invalid(body.error, 'The note is invalid.');
     return respond(db.addNote(params.incidentId, body.data.message, CURRENT_USER), 201);
