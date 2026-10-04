@@ -5,6 +5,7 @@ import { focusRing, IconButton } from '@/components/ui/button';
 import { Eyebrow } from '@/components/ui/feedback';
 import { Kbd } from '@/components/ui/kbd';
 import { cn } from '@/lib/cn';
+import { focusedElement, restoreFocus } from '@/lib/focus';
 import { modifierKeyLabel, setSingleKeyShortcuts, useHotkeys, useSingleKeyShortcuts } from '@/lib/hotkeys';
 
 interface Shortcut {
@@ -49,12 +50,15 @@ const SHORTCUT_GROUPS: { title: string; shortcuts: Shortcut[] }[] = [
 
 // Open state lives outside React so the command palette can open the dialog too.
 let isOpen = false;
+// Opened by a key, so there's no trigger for Radix to return focus to: remember where the user was.
+let opener: HTMLElement | null = null;
 const listeners = new Set<() => void>();
 const subscribe = (listener: () => void) => {
   listeners.add(listener);
   return () => listeners.delete(listener);
 };
 function setOpen(open: boolean) {
+  if (open && !isOpen) opener = focusedElement();
   isOpen = open;
   for (const listener of listeners) listener();
 }
@@ -74,6 +78,11 @@ export function ShortcutsDialog() {
         <Dialog.Overlay className="fixed inset-0 z-50 bg-overlay motion-safe:animate-fade-in" />
         <Dialog.Content
           aria-describedby={undefined}
+          onCloseAutoFocus={(event) => {
+            const back = opener;
+            opener = null;
+            if (restoreFocus(back)) event.preventDefault();
+          }}
           className="fixed top-[8vh] left-1/2 z-50 flex max-h-[84vh] w-[calc(100%-2rem)] max-w-xl -translate-x-1/2 flex-col rounded-lg border bg-popover text-foreground shadow-2xl shadow-black/20 motion-safe:animate-fade-in"
         >
           <header className="flex items-center justify-between gap-3 border-b px-5 py-3">

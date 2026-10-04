@@ -43,6 +43,32 @@ describe('command palette', () => {
     await waitFor(() => expect(trigger).toHaveFocus());
   });
 
+  it('returns focus to where Ctrl+K was pressed, not to the header button', async () => {
+    const { user } = renderApp();
+    const table = await screen.findByRole('table');
+    const row = within(table).getAllByRole('link')[2];
+    row?.focus();
+
+    await openPalette(user);
+    await user.keyboard('{Escape}');
+    await waitFor(() => expect(row).toHaveFocus());
+  });
+
+  it('opens the shortcuts dialog, which then also returns focus to the start', async () => {
+    const { user } = renderApp();
+    const table = await screen.findByRole('table');
+    const row = within(table).getAllByRole('link')[0];
+    row?.focus();
+
+    const dialog = await openPalette(user);
+    await user.type(within(dialog).getByRole('combobox'), 'keyboard shortcuts');
+    await user.keyboard('{Enter}');
+    await screen.findByRole('dialog', { name: 'Keyboard shortcuts' });
+    await user.keyboard('{Escape}');
+
+    await waitFor(() => expect(row).toHaveFocus());
+  });
+
   it('finds incidents through the API and opens one over the list', async () => {
     const target = await firstIncident('investigating');
     const { user, currentUrl } = renderApp('/incidents?severity=critical');

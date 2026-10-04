@@ -35,6 +35,23 @@ describe('keyboard shortcuts', () => {
     await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Keyboard shortcuts' })).not.toBeInTheDocument());
   });
 
+  it('puts focus back where it was when the "?" dialog closes', async () => {
+    const { user } = renderApp();
+    await screen.findByRole('table');
+    await user.keyboard('jj');
+    const row = rowLinks()[1];
+    expect(row).toHaveFocus();
+
+    await user.keyboard('?');
+    await screen.findByRole('dialog', { name: 'Keyboard shortcuts' });
+    await user.keyboard('{Escape}');
+
+    // The dialog has no trigger button, so without this focus would fall back to the page.
+    await waitFor(() => expect(row).toHaveFocus());
+    await user.keyboard('k');
+    expect(rowLinks()[0]).toHaveFocus();
+  });
+
   it('moves between incidents with J and K, and jumps to search with /', async () => {
     const { user } = renderApp();
     await screen.findByRole('table');
