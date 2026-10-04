@@ -34,7 +34,7 @@ Main workflows:
   one click. Saved views are kept in the browser.
 - **Work an incident.** Open it in a side panel over the list, move it through the status workflow, assign
   or reassign it, and add notes. Changes show up immediately and roll back with an explanation if the server
-  rejects them.
+  rejects them. A bar under the status shows how long the incident spent in each status.
 - **Change many at once.** Tick incidents (or press X on one) and change their status or assignee together.
   Every row updates immediately and rolls back on its own if the server rejects it. One toast sums up the
   result, with a Retry button for anything that failed.
@@ -437,7 +437,7 @@ backend wouldn't include it.
 npm test
 ```
 
-164 tests in 23 files, all deterministic: seeded data, no latency and no random failures. Slow or failing
+170 tests in 25 files, all deterministic: seeded data, no latency and no random failures. Slow or failing
 responses are set up per test.
 
 ```bash
