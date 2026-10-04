@@ -8,6 +8,7 @@ import { useId, type ReactNode } from 'react';
 import type { IncidentListQuery } from '@/api/list-query';
 import type { IncidentStats } from '@/api/schemas';
 import { Button } from '@/components/ui/button';
+import { CornerMarks, DotField, Hatch } from '@/components/ui/decor';
 import { Eyebrow, Notice, Skeleton } from '@/components/ui/feedback';
 import { INCIDENT_SEVERITIES, INCIDENT_STATUSES, isActiveStatus, type IncidentSeverity, type IncidentStatus } from '@/domain/incident';
 import { cn } from '@/lib/cn';
@@ -31,8 +32,20 @@ const SEVERITY_BAR: Record<IncidentSeverity, string> = {
 const sameStatuses = (a: readonly IncidentStatus[], b: readonly IncidentStatus[]) =>
   a.length === b.length && a.every((status) => b.includes(status));
 
-function Card({ children, className }: { children: ReactNode; className?: string }) {
-  return <div className={cn('relative h-full rounded-lg border bg-card p-4', className)}>{children}</div>;
+/**
+ * A bordered card with the decorative corners, hatch and dot field. `isolate`
+ * keeps the decoration (z -10) above the card's background but behind its content.
+ * `seed` gives each card its own pattern of lit dots.
+ */
+function Card({ children, seed, className }: { children: ReactNode; seed: number; className?: string }) {
+  return (
+    <div className={cn('relative isolate h-full rounded-lg border bg-card p-4', className)}>
+      <Hatch className="-z-10" />
+      <DotField seed={seed} className="-z-10" />
+      <CornerMarks />
+      {children}
+    </div>
+  );
 }
 
 /** A card whose title is a toggle button stretched over the whole card. */
@@ -41,17 +54,20 @@ function FilterCard({
   value,
   pressed,
   onToggle,
+  seed,
   children,
 }: {
   title: string;
   value: number;
   pressed: boolean;
   onToggle: () => void;
+  seed: number;
   children: ReactNode;
 }) {
   const valueId = useId();
   return (
     <Card
+      seed={seed}
       className={cn(
         'transition-colors hover:bg-muted has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring has-[:focus-visible]:ring-offset-2 has-[:focus-visible]:ring-offset-background',
         pressed && 'border-foreground bg-muted',
@@ -132,13 +148,13 @@ function HourlyChart({ counts, generatedAt }: { counts: number[]; generatedAt: s
   );
 }
 
-function ResponseTimes({ stats }: { stats: IncidentStats }) {
+function ResponseTimes({ stats, seed }: { stats: IncidentStats; seed: number }) {
   const rows = [
     ['To acknowledge', stats.meanTimeToAcknowledgeMs],
     ['To resolve', stats.meanTimeToResolveMs],
   ] as const;
   return (
-    <Card>
+    <Card seed={seed}>
       <Eyebrow as="h3">Average, last 7 days</Eyebrow>
       <dl className="mt-2 space-y-1.5">
         {rows.map(([label, ms]) => (
@@ -203,6 +219,7 @@ export function IncidentOverview({ query, onChange }: IncidentOverviewProps) {
             value={data.open.total}
             pressed={showingOpen}
             onToggle={() => onChange({ status: showingOpen ? [] : OPEN_STATUSES })}
+            seed={1}
           >
             <SeverityBreakdown counts={data.open.bySeverity} total={data.open.total} />
           </FilterCard>
@@ -213,6 +230,7 @@ export function IncidentOverview({ query, onChange }: IncidentOverviewProps) {
             value={data.byStatus.triggered}
             pressed={showingTriggered}
             onToggle={() => onChange({ status: showingTriggered ? [] : ['triggered'] })}
+            seed={2}
           >
             <p className="mt-3 text-xs text-muted-foreground">
               <span className="font-medium text-foreground tabular-nums">{formatNumber(data.open.unassigned)}</span> open
@@ -221,10 +239,10 @@ export function IncidentOverview({ query, onChange }: IncidentOverviewProps) {
           </FilterCard>
         </li>
         <li>
-          <ResponseTimes stats={data} />
+          <ResponseTimes stats={data} seed={3} />
         </li>
         <li>
-          <Card>
+          <Card seed={4}>
             <Eyebrow as="h3">New, last 24 hours</Eyebrow>
             <p className="mt-2 text-2xl font-medium tracking-tight text-foreground tabular-nums">{formatNumber(newToday)}</p>
             <HourlyChart counts={data.createdPerHour} generatedAt={data.generatedAt} />

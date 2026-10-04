@@ -29,6 +29,11 @@
   --destructive-foreground: var(--color-white);
   --error: var(--color-red-700);
   --overlay: oklch(0 0 0 / 0.4);
+  /* Decoration only: card corner marks, hatching and the dot field. */
+  --corner: var(--color-neutral-400);
+  --hatch: var(--color-neutral-300);
+  --dot: var(--color-neutral-200);
+  --dot-lit: var(--color-neutral-600);
 }
 
 .dark {
@@ -48,6 +53,10 @@
   --destructive-foreground: var(--color-white);
   --error: var(--color-red-400);
   --overlay: oklch(0 0 0 / 0.6);
+  --corner: var(--color-neutral-500);
+  --hatch: var(--color-neutral-800);
+  --dot: var(--color-neutral-800);
+  --dot-lit: var(--color-neutral-200);
 }
 
 @theme inline {
@@ -70,6 +79,9 @@
   --color-destructive-foreground: var(--destructive-foreground);
   --color-error: var(--error);
   --color-overlay: var(--overlay);
+  --color-corner: var(--corner);
+  --color-hatch: var(--hatch);
+  --color-dot-lit: var(--dot-lit);
 
   /* Sharp corners throughout; raise --radius above to soften the whole UI. */
   --radius-sm: var(--radius);
@@ -81,6 +93,7 @@
 @theme {
   --animate-sheet-in: sheet-in 200ms ease-out;
   --animate-fade-in: fade-in 150ms ease-out;
+  --animate-twinkle: twinkle 4s ease-in-out infinite;
 
   @keyframes sheet-in {
     from {
@@ -88,6 +101,16 @@
     }
     to {
       transform: translateX(0);
+    }
+  }
+
+  @keyframes twinkle {
+    0%,
+    100% {
+      opacity: 0;
+    }
+    50% {
+      opacity: 1;
     }
   }
 
@@ -99,6 +122,23 @@
       opacity: 1;
     }
   }
+}
+
+/*
+ * Diagonal //// lines. A gradient draws thin diagonals blurry, so the lines are
+ * an 8px SVG tile used as a mask over the theme's hatch color.
+ */
+@utility bg-hatch {
+  background-color: var(--hatch);
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='8'%3E%3Cpath d='M-1 1l2-2M0 8l8-8M7 9l2-2' stroke='black' stroke-width='1'/%3E%3C/svg%3E");
+  mask-size: 8px 8px;
+}
+
+/* A grid of 2px squares every 10px, for the dot field at the bottom of cards. */
+@utility bg-dots {
+  background-color: var(--dot);
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10'%3E%3Crect x='4' y='4' width='2' height='2'/%3E%3C/svg%3E");
+  mask-size: 10px 10px;
 }
 
 @layer base {
