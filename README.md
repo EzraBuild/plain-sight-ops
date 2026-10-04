@@ -25,6 +25,9 @@ latency, occasional failures and simulated teammates making changes in real time
 
 Main workflows:
 
+- **See where things stand.** Cards above the list show open incidents by severity, how many still need
+  acknowledging, the average time to acknowledge and to resolve over the last 7 days, and new incidents per
+  hour over the last day. The first two cards filter the list, and all of them update as changes happen.
 - **Find incidents.** Search by ID, title, service or assignee; filter by status, severity and service; sort
   and page through results. The whole view lives in the URL, so it can be shared and the back button works.
 - **Save views.** Four suggested views, plus your own named ones, bring back a set of filters and a sort in
@@ -297,6 +300,13 @@ borders instead of shadows, and near-square corners.
    server still refuses and the change rolls back with an explanation. The cost: on a cold load the action
    buttons appear a moment after the panel.
 
+10. **A stats endpoint instead of counting on the client.** The client only ever holds one page, so counting
+    open incidents or averaging response times itself would mean downloading all 1,200. `GET
+    /api/incidents/stats` returns the overview numbers instead. The query sits under the incidents key, so every
+    change made in the app refetches it, and real-time events refetch it straight away: counts can't shift a
+    row under the cursor, unlike the list. The mock measures its time windows on the seed's timeline, so tests
+    seeded at a fixed date get the same numbers every run.
+
 Version choices: MSW is pinned to 2.15 because 3.0 was days old when the project started. TypeScript stays on
 6.0, the newest release the wider tooling (such as typescript-eslint) supports, rather than the new native 7.0
 compiler. React Router 7 is used rather than 8 because it is still maintained and its API is stable and well
@@ -405,14 +415,14 @@ backend wouldn't include it.
 npm test
 ```
 
-150 tests in 20 files, all deterministic: seeded data, no latency and no random failures. Slow or failing
+156 tests in 22 files, all deterministic: seeded data, no latency and no random failures. Slow or failing
 responses are set up per test.
 
 ```bash
 npm run test:e2e
 ```
 
-25 Playwright tests run against a production build in Google Chrome, with the mock API in its real service
+26 Playwright tests run against a production build in Google Chrome, with the mock API in its real service
 worker. They cover what jsdom can't: the service worker and the live-update stream, reloads and the back
 button, a phone-sized viewport with touch, and axe with color contrast in both themes. They use the Chrome
 that is already installed, locally and on GitHub's runners, so no browser has to be downloaded.
@@ -423,11 +433,11 @@ report when they fail.
 
 | Level | Covers | Files |
 |---|---|---|
-| Unit | URL parsing and serialization, retry policy, applying real-time events to the cache, the request limiter, the permission table | `list-query`, `query-client`, `realtime`, `async`, `permissions` |
+| Unit | URL parsing and serialization, retry policy, applying real-time events to the cache, the request limiter, the permission table, duration formatting | `list-query`, `query-client`, `realtime`, `async`, `permissions`, `format` |
 | Contract | The mock API over real `fetch`: search, filters, stable paging, validation, conflicts, idempotency, failure injection, the SSE stream | `mocks/*.test.ts` |
 | Hook | Request cancellation, optimistic updates, rollback, overlapping changes, a lost response retried without a duplicate | `features/incidents/api/*.test.tsx` |
-| Integration | The full app (routes, providers, toasts) driven with user-event | `incident-list`, `incident-detail`, `create-incident`, `saved-views`, `bulk-actions`, `command-palette`, `roles`, `shortcuts`, `app`, `theme` |
-| End to end | The production build in Chrome: list, detail panel, create form, saved views, bulk actions, command palette, roles, keyboard shortcuts, live updates, phone layout, axe in both themes | `e2e/*.spec.ts` |
+| Integration | The full app (routes, providers, toasts) driven with user-event | `incident-list`, `incident-detail`, `create-incident`, `saved-views`, `bulk-actions`, `command-palette`, `roles`, `shortcuts`, `overview`, `app`, `theme` |
+| End to end | The production build in Chrome: overview, list, detail panel, create form, saved views, bulk actions, command palette, roles, keyboard shortcuts, live updates, phone layout, axe in both themes | `e2e/*.spec.ts` |
 
 The integration tests cover what the brief asks for and more:
 - list rendering

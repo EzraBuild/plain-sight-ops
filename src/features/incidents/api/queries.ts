@@ -1,5 +1,5 @@
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
-import { fetchIncident, fetchIncidents } from '@/api/endpoints';
+import { fetchIncident, fetchIncidents, fetchIncidentStats } from '@/api/endpoints';
 import type { IncidentListQuery } from '@/api/list-query';
 import type { Incident } from '@/api/schemas';
 import { findIncidentInLists } from './cache';
@@ -15,6 +15,18 @@ export function useIncidents(query: IncidentListQuery) {
     queryKey: incidentKeys.list(query),
     queryFn: ({ signal }) => fetchIncidents(query, signal),
     // Keep the current page on screen while the next one loads instead of flashing a skeleton.
+    placeholderData: keepPreviousData,
+  });
+}
+
+/**
+ * The overview numbers. Under incidentKeys.all, so every change made here
+ * refetches them; real-time events from teammates refetch them as well.
+ */
+export function useIncidentStats() {
+  return useQuery({
+    queryKey: incidentKeys.stats(),
+    queryFn: ({ signal }) => fetchIncidentStats(signal),
     placeholderData: keepPreviousData,
   });
 }

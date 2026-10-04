@@ -33,6 +33,7 @@ import { BulkActionBar } from './bulk-action-bar';
 import { reportBulkOutcome } from './bulk-outcome';
 import { FilterMenu, type FilterOption } from './filter-menu';
 import { IncidentCards, IncidentTable, ResultsSkeleton } from './incident-results';
+import { IncidentOverview } from './overview';
 import { Pagination } from './pagination';
 import { SearchField } from './search-field';
 import { toViewQuery } from './saved-views';
@@ -252,6 +253,8 @@ export function IncidentListPage() {
             )}
           </div>
         </div>
+
+        <IncidentOverview query={query} onChange={updateQuery} />
 
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
           <SearchField value={query.q} onSearch={(q) => updateQuery({ q }, { replace: true })} />

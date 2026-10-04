@@ -10,4 +10,5 @@ export const incidentKeys = {
   list: (query: IncidentListQuery) => [...incidentKeys.lists(), query] as const,
   details: () => [...incidentKeys.all, 'detail'] as const,
   detail: (id: string) => [...incidentKeys.details(), id] as const,
+  stats: () => [...incidentKeys.all, 'stats'] as const,
 };

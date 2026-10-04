@@ -8,6 +8,7 @@ import {
   incidentEventSchema,
   incidentListResponseSchema,
   incidentSchema,
+  incidentStatsSchema,
   serviceListResponseSchema,
   sessionSchema,
   updateStatusResponseSchema,
@@ -139,6 +140,36 @@ describe('GET /api/incidents', () => {
     const body = await errorBody(response);
     expect(body.code).toBe('VALIDATION_ERROR');
     expect(Object.keys(body.fieldErrors ?? {})).toEqual(expect.arrayContaining(['status.0', 'pageSize']));
+  });
+});
+
+describe('GET /api/incidents/stats', () => {
+  const sum = (counts: Record<string, number>) => Object.values(counts).reduce((total, count) => total + count, 0);
+
+  it('agrees with what the list endpoint reports', async () => {
+    const response = await api('/incidents/stats');
+    expect(response.status).toBe(200);
+    const stats = incidentStatsSchema.parse(await response.json());
+
+    const { total } = await list('?pageSize=1');
+    const open = (await list('?status=triggered,acknowledged,investigating&pageSize=1')).total;
+    const triggered = (await list('?status=triggered&pageSize=1')).total;
+
+    expect(sum(stats.byStatus)).toBe(total);
+    expect(stats.byStatus.triggered).toBe(triggered);
+    expect(stats.open.total).toBe(open);
+    expect(sum(stats.open.bySeverity)).toBe(open);
+    expect(stats.open.unassigned).toBeLessThanOrEqual(open);
+  });
+
+  it('measures time windows on the seed timeline, so they are the same on every run', async () => {
+    const stats = incidentStatsSchema.parse(await (await api('/incidents/stats')).json());
+
+    expect(Math.abs(Date.parse(stats.generatedAt) - TEST_NOW)).toBeLessThan(60_000);
+    expect(stats.createdPerHour).toHaveLength(24);
+    expect(stats.createdPerHour.reduce((total, count) => total + count, 0)).toBeGreaterThan(0);
+    expect(stats.meanTimeToAcknowledgeMs).toEqual(expect.any(Number));
+    expect(stats.meanTimeToResolveMs).toEqual(expect.any(Number));
   });
 });
 

@@ -13,10 +13,17 @@ import type {
   IncidentActivity,
   IncidentListResponse,
   IncidentNote,
+  IncidentStats,
   UpdateStatusResponse,
   UserSummary,
 } from '@/api/schemas';
-import { canTransition, SEVERITY_WEIGHT, type IncidentStatus } from '@/domain/incident';
+import {
+  canTransition,
+  INCIDENT_SEVERITIES,
+  INCIDENT_STATUSES,
+  SEVERITY_WEIGHT,
+  type IncidentStatus,
+} from '@/domain/incident';
 import { publishEvent } from './events';
 import { generateSeed, type SeedData, type SeedOptions } from './seed';
 
@@ -30,12 +37,15 @@ interface Store {
   counters: SeedData['counters'];
   /** Maps an Idempotency-Key to the id of the incident it created. */
   idempotencyKeys: Map<string, string>;
+  /** The seed's "now" and the wall-clock time it was taken, so stats follow the seed's timeline. */
+  clock: { seedNow: number; startedAt: number };
 }
 
 let store: Store | undefined;
 
-function createStore(seed: SeedData): Store {
+function createStore(seed: SeedData, seedNow: number): Store {
   return {
+    clock: { seedNow, startedAt: Date.now() },
     incidents: new Map(seed.incidents.map((incident) => [incident.id, incident])),
     users: new Map(seed.users.map((user) => [user.id, user])),
     services: seed.services,
@@ -46,12 +56,25 @@ function createStore(seed: SeedData): Store {
 
 /** Lazily seeded so importing the module stays cheap. */
 function db(): Store {
-  store ??= createStore(generateSeed());
+  if (!store) {
+    const now = Date.now();
+    store = createStore(generateSeed({ now }), now);
+  }
   return store;
 }
 
-export function resetDb(options?: SeedOptions): void {
-  store = createStore(generateSeed(options));
+export function resetDb(options: SeedOptions = {}): void {
+  const now = options.now ?? Date.now();
+  store = createStore(generateSeed({ ...options, now }), now);
+}
+
+/**
+ * "Now" on the seed's timeline: the real time in the browser, and the fixed
+ * test date in tests, so time-window stats are deterministic there.
+ */
+function currentTime(): number {
+  const { seedNow, startedAt } = db().clock;
+  return seedNow + (Date.now() - startedAt);
 }
 
 // Callers get copies, so nothing outside this module can mutate stored rows.
@@ -149,6 +172,48 @@ export function listIncidents(query: IncidentListQuery): IncidentListResponse {
     pageSize: query.pageSize,
     total: matches.length,
     totalPages: Math.ceil(matches.length / query.pageSize),
+  };
+}
+
+const HOUR_MS = 60 * 60 * 1000;
+const RESPONSE_WINDOW_MS = 7 * 24 * HOUR_MS;
+
+const mean = (values: number[]) => (values.length ? values.reduce((sum, value) => sum + value, 0) / values.length : null);
+
+/** How long after creation an incident first reached a step, if it did. */
+function timeTo(incident: Incident, reached: (from: IncidentStatus, to: IncidentStatus) => boolean): number | undefined {
+  const step = incident.activity.find((entry) => entry.type === 'status_changed' && reached(entry.from, entry.to));
+  return step && Date.parse(step.createdAt) - Date.parse(incident.createdAt);
+}
+
+export function getIncidentStats(): IncidentStats {
+  const now = currentTime();
+  const incidents = [...db().incidents.values()];
+  const open = incidents.filter((incident) => incident.status !== 'resolved');
+  const countBy = <K extends string>(keys: readonly K[], items: Incident[], key: (incident: Incident) => K) =>
+    Object.fromEntries(keys.map((k) => [k, items.filter((incident) => key(incident) === k).length])) as Record<K, number>;
+
+  const recent = incidents.filter((incident) => now - Date.parse(incident.createdAt) <= RESPONSE_WINDOW_MS);
+  const defined = (values: (number | undefined)[]) => values.filter((value) => value !== undefined);
+
+  const createdPerHour = Array.from({ length: 24 }, () => 0);
+  for (const incident of incidents) {
+    const hoursAgo = Math.floor((now - Date.parse(incident.createdAt)) / HOUR_MS);
+    const slot = 23 - hoursAgo;
+    if (hoursAgo >= 0 && hoursAgo < 24) createdPerHour[slot] = (createdPerHour[slot] ?? 0) + 1;
+  }
+
+  return {
+    generatedAt: new Date(now).toISOString(),
+    open: {
+      total: open.length,
+      unassigned: open.filter((incident) => incident.assignee === null).length,
+      bySeverity: countBy(INCIDENT_SEVERITIES, open, (incident) => incident.severity),
+    },
+    byStatus: countBy(INCIDENT_STATUSES, incidents, (incident) => incident.status),
+    meanTimeToAcknowledgeMs: mean(defined(recent.map((incident) => timeTo(incident, (from) => from === 'triggered')))),
+    meanTimeToResolveMs: mean(defined(recent.map((incident) => timeTo(incident, (_from, to) => to === 'resolved')))),
+    createdPerHour,
   };
 }
 
