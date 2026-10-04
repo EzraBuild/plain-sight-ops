@@ -80,6 +80,7 @@ Other scripts:
 | `npm run typecheck` | Run the TypeScript compiler without emitting |
 | `npm run lint` | Run ESLint; any warning fails it |
 | `npm run test:watch` | Run tests in watch mode |
+| `npm run test:e2e` | Build the app and run the Playwright end-to-end tests in Google Chrome |
 | `npm run check:contrast` | Check the UI's color pairs against WCAG AA |
 
 The mock API runs in a service worker, which browsers only allow on `localhost` or HTTPS. Some private browsing
@@ -372,7 +373,9 @@ backend wouldn't include it.
   both named "Severity" were found.
 - ESLint runs eslint-plugin-jsx-a11y on every change. It caught `aria-invalid` on the severity radio buttons,
   which ARIA doesn't support there; the error is linked to the group instead.
-- The deployed app was also checked in Chrome.
+- The end-to-end tests run axe in Chrome, color contrast included, on the list with incidents selected, the
+  detail panel, the create form with errors, the views menu and the command palette, in both themes. No
+  violations.
 
 **Known limitations**
 - Not yet tested with a screen reader (NVDA, JAWS or VoiceOver).
@@ -388,15 +391,26 @@ npm test
 131 tests in 17 files, all deterministic: seeded data, no latency and no random failures. Slow or failing
 responses are set up per test.
 
-**CI.** GitHub Actions (`.github/workflows/ci.yml`) runs lint, typecheck, tests, the contrast check and the
-build on every pull request and every push to `main`.
+```bash
+npm run test:e2e
+```
+
+21 Playwright tests run against a production build in Google Chrome, with the mock API in its real service
+worker. They cover what jsdom can't: the service worker and the live-update stream, reloads and the back
+button, a phone-sized viewport with touch, and axe with color contrast in both themes. They use the Chrome
+that is already installed, locally and on GitHub's runners, so no browser has to be downloaded.
+
+**CI.** GitHub Actions (`.github/workflows/ci.yml`) runs two jobs on every pull request and every push to
+`main`: lint, typecheck, tests, the contrast check and the build; and the end-to-end tests, which upload a
+report when they fail.
 
 | Level | Covers | Files |
 |---|---|---|
-| Unit | URL parsing and serialization, retry policy, applying real-time events to the cache | `list-query`, `query-client`, `realtime` |
+| Unit | URL parsing and serialization, retry policy, applying real-time events to the cache, the request limiter | `list-query`, `query-client`, `realtime`, `async` |
 | Contract | The mock API over real `fetch`: search, filters, stable paging, validation, conflicts, idempotency, failure injection, the SSE stream | `mocks/*.test.ts` |
 | Hook | Request cancellation, optimistic updates, rollback, overlapping changes, a lost response retried without a duplicate | `features/incidents/api/*.test.tsx` |
-| Integration | The full app (routes, providers, toasts) driven with user-event | `incident-list`, `incident-detail`, `create-incident`, `app`, `theme` |
+| Integration | The full app (routes, providers, toasts) driven with user-event | `incident-list`, `incident-detail`, `create-incident`, `saved-views`, `bulk-actions`, `command-palette`, `app`, `theme` |
+| End to end | The production build in Chrome: list, detail panel, create form, saved views, bulk actions, command palette, live updates, phone layout, axe in both themes | `e2e/*.spec.ts` |
 
 The integration tests cover what the brief asks for and more:
 - list rendering
@@ -411,12 +425,12 @@ accessible names along the way. Unit tests cover pure logic with many edge cases
 mock API is a trustworthy stand-in. Hook tests cover concurrency cases that are hard to set up through the UI,
 such as two changes in flight at once.
 
+Before the end-to-end tests existed, a scripted 83-step QA run in Chrome against the deployed app found one
+real bug, since fixed: a change made in the first second after opening an incident didn't show instantly.
+
 **Not covered:**
-- Behavior that only exists in a real browser: the service worker, the live-update stream end to end, layout
-  at different widths, and real color rendering. These were checked instead by a scripted 83-step QA run in
-  Chrome against the deployed app, which passes. That run found one real bug, since fixed: a change made in
-  the first second after opening an incident didn't show instantly.
-- There are no end-to-end, visual regression or performance tests.
+- Firefox and Safari. The end-to-end tests run in Chrome only.
+- Visual regression and performance tests.
 
 ## 8. Incomplete work
 
@@ -434,13 +448,11 @@ but not on a real device.
 
 **Shortcuts**
 - No Prettier. Formatting is consistent but not enforced by a tool.
-- The 83-step QA run in Chrome isn't part of the repository or CI yet.
 - The current user is hard-coded, because authentication is out of scope.
 
 **What I would do next**
-1. Make the CI check required before merging, and add Prettier.
-2. Turn the QA run into Playwright tests in CI, run against preview deployments, to cover the service worker,
-   live updates and phone-sized viewports on every change.
+1. Add Prettier, and make the end-to-end job a required check alongside the main CI job.
+2. Run the end-to-end tests in Firefox and WebKit too, and against each preview deployment.
 3. Test with NVDA and VoiceOver.
 4. Persist mock data in IndexedDB so changes survive a reload.
 5. Profile the list at 100 rows per page with the React Profiler.
