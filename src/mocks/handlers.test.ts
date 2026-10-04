@@ -71,6 +71,29 @@ describe('seed data', () => {
 });
 
 describe('GET /api/incidents', () => {
+  it('filters by when incidents were created, including the start and excluding the end', async () => {
+    const { items: [newest] } = await list('?sort=createdAt&order=desc&pageSize=1');
+    if (!newest) throw new Error('No incidents in the seed');
+    const createdTo = new Date(Date.parse(newest.createdAt) + 1).toISOString();
+    const createdFrom = new Date(Date.parse(newest.createdAt) - 6 * 60 * 60 * 1000).toISOString();
+
+    const page = await list(`?createdFrom=${createdFrom}&createdTo=${createdTo}&pageSize=100`);
+    expect(page.total).toBeGreaterThan(0);
+    for (const incident of page.items) {
+      expect(incident.createdAt >= createdFrom && incident.createdAt < createdTo).toBe(true);
+    }
+    expect(page.items.map((incident) => incident.id)).toContain(newest.id);
+
+    const excluded = await list(`?createdFrom=${createdFrom}&createdTo=${newest.createdAt}&pageSize=100`);
+    expect(excluded.items.map((incident) => incident.id)).not.toContain(newest.id);
+  });
+
+  it('rejects a created range that is not a date and time', async () => {
+    const response = await api('/incidents?createdFrom=yesterday');
+    expect(response.status).toBe(400);
+    expect((await errorBody(response)).code).toBe('VALIDATION_ERROR');
+  });
+
   it('returns the first page sorted by most recently updated', async () => {
     const body = await list();
 
@@ -166,8 +189,14 @@ describe('GET /api/incidents/stats', () => {
     const stats = incidentStatsSchema.parse(await (await api('/incidents/stats')).json());
 
     expect(Math.abs(Date.parse(stats.generatedAt) - TEST_NOW)).toBeLessThan(60_000);
-    expect(stats.createdPerHour).toHaveLength(24);
-    expect(stats.createdPerHour.reduce((total, count) => total + count, 0)).toBeGreaterThan(0);
+    const { start, counts } = stats.createdPerHour;
+    const hour = 60 * 60 * 1000;
+    expect(counts).toHaveLength(7 * 24);
+    expect(counts.reduce((total, count) => total + count, 0)).toBeGreaterThan(0);
+    // Buckets start on a whole hour, and the last one is the current hour.
+    expect(Date.parse(start) % hour).toBe(0);
+    expect(Date.parse(stats.generatedAt) - Date.parse(start)).toBeGreaterThanOrEqual(167 * hour);
+    expect(Date.parse(stats.generatedAt) - Date.parse(start)).toBeLessThan(168 * hour);
     expect(stats.meanTimeToAcknowledgeMs).toEqual(expect.any(Number));
     expect(stats.meanTimeToResolveMs).toEqual(expect.any(Number));
   });

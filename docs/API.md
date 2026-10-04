@@ -79,6 +79,7 @@ The signed-in user and their role: `200 { "user": { id, name, email }, "role": "
 | `status` | Comma-separated: `triggered`, `acknowledged`, `investigating`, `resolved` | all |
 | `severity` | Comma-separated: `critical`, `high`, `medium`, `low` | all |
 | `service` | Comma-separated service names *(extension: the contract allows one)* | all |
+| `createdFrom`, `createdTo` | ISO 8601 date and time *(extension)*. Only incidents created at or after `createdFrom` and before `createdTo`; either end can be left out. | none |
 | `sort` | `updatedAt`, `createdAt`, `severity` | `updatedAt` |
 | `order` | `asc` or `desc`. With `severity`, `desc` puts the most severe first. | `desc` |
 | `page` | 1 or more. A page past the end returns `items: []` with the real totals. | `1` |
@@ -101,14 +102,16 @@ The numbers behind the overview above the list:
   "byStatus": { "triggered": 38, "acknowledged": 40, "investigating": 70, "resolved": 1052 },
   "meanTimeToAcknowledgeMs": 22200000,
   "meanTimeToResolveMs": 66900000,
-  "createdPerHour": [3, 1, 0, 2, 4, 2, 1, 0, 2, 3, 4, 5, 3, 2, 4, 6, 5, 4, 3, 5, 6, 8, 12, 14]
+  "createdPerHour": { "start": "2026-07-25T13:00:00.000Z", "counts": [3, 1, 0, 2, 4, 2, 1, 0, 2, 3, 12, 14] }
 }
 ```
 
 Open means any status but `resolved`. Response times average the incidents created in the last 7 days: time to
 acknowledge runs from creation to the first move out of `triggered`, time to resolve from creation to
-`resolved`. Each is `null` when there is nothing to average. `createdPerHour` covers the last 24 hours, oldest hour
-first. The mock measures these windows on the seed's timeline, so tests seeded at a fixed date get the same
+`resolved`. Each is `null` when there is nothing to average. `createdPerHour` counts new incidents per hour over
+the last 7 days: `start` is the whole hour the first bucket begins at, and `counts` has 168 entries (shortened
+above), oldest first, the last being the current hour. Buckets start on whole hours so the client can place them
+on its own clock. The mock measures these windows on the seed's timeline, so tests seeded at a fixed date get the same
 numbers on every run.
 
 ### GET /api/incidents/:id

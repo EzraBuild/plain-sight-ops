@@ -175,8 +175,14 @@ export const incidentStatsSchema = z.object({
   meanTimeToAcknowledgeMs: z.number().nonnegative().nullable(),
   /** Incidents created in the last 7 days, from creation to resolved. Null with no data. */
   meanTimeToResolveMs: z.number().nonnegative().nullable(),
-  /** Incidents created in each of the last 24 hours, oldest hour first. */
-  createdPerHour: z.array(count).length(24),
+  /**
+   * Incidents created in each hour of the last 7 days, oldest first. `start` is the
+   * whole hour the first bucket begins at; the last bucket is the current hour.
+   */
+  createdPerHour: z.object({
+    start: isoDateTime,
+    counts: z.array(count).length(7 * 24),
+  }),
 });
 export type IncidentStats = z.infer<typeof incidentStatsSchema>;
 
