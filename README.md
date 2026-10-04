@@ -253,6 +253,7 @@ borders instead of shadows, and near-square corners.
   (`src/components/ui/decor.tsx`). The hatch and the dot grid are SVG tiles used as masks over theme colors, so
   they stay crisp and follow light and dark mode. The twinkle is CSS that only animates opacity, about 36 dots
   per card, and stops for reduced motion. All of it is hidden from screen readers and lets clicks through.
+  The notice about changes teammates made has the brackets and hatch too.
 - **Light, dark and system themes.** The toggle in the header follows shadcn/ui's mode toggle. The choice is
   saved in the browser, and System follows the OS setting, including live changes. A tiny same-origin script
   (`public/theme.js`) applies the saved theme before the app loads so dark mode never flashes white.

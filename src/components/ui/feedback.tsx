@@ -1,6 +1,7 @@
 import { LoaderCircle, type LucideIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { cn } from '@/lib/cn';
+import { CornerMarks, Hatch } from './decor';
 
 export function Skeleton({ className }: { className?: string }) {
   return <div aria-hidden className={cn('animate-pulse rounded-sm bg-accent', className)} />;
@@ -50,10 +51,13 @@ export function EmptyState({ icon: Icon, title, children, action, tone = 'neutra
 export function Notice({
   tone,
   role,
+  decorated = false,
   children,
 }: {
   tone: 'info' | 'warning' | 'error';
   role?: 'alert' | 'status';
+  /** Corner brackets and a //// hatch fading in from the right, like the overview cards. */
+  decorated?: boolean;
   children: ReactNode;
 }) {
   return (
@@ -61,11 +65,18 @@ export function Notice({
       role={role}
       className={cn(
         'flex flex-wrap items-center justify-between gap-3 rounded-md border px-4 py-2.5 text-sm',
+        decorated && 'relative isolate',
         tone === 'info' && 'bg-muted text-foreground',
         tone === 'warning' && 'border-amber-200 bg-amber-50 text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200',
         tone === 'error' && 'border-red-200 bg-red-50 text-red-900 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-200',
       )}
     >
+      {decorated && (
+        <>
+          <Hatch className="-z-10 [mask-image:linear-gradient(to_left,black,transparent_60%)]" />
+          <CornerMarks />
+        </>
+      )}
       {children}
     </div>
   );
