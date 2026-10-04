@@ -374,8 +374,10 @@ backend wouldn't include it.
 - Removing a filter chip moves focus to the next chip.
 - The status and assignee controls keep focus inside themselves when their buttons change.
 - Clearing the search returns focus to the search box.
-- The command palette returns focus to where it was opened from, except for "Add a note", which moves it to
-  the note box. When the bulk action bar goes away, focus moves to the first checkbox instead of the page.
+- The command palette and the ? dialog return focus to wherever it was when they opened, even when opened from
+  the keyboard; Radix on its own would send it to the palette's header button, or to the page for the ?
+  dialog, which has no button. "Add a note" is the exception: it moves focus to the note box. When the bulk
+  action bar goes away, focus moves to the first checkbox instead of the page.
 
 **Forms**
 - Every control has a visible label.
@@ -428,7 +430,7 @@ backend wouldn't include it.
 npm test
 ```
 
-161 tests in 23 files, all deterministic: seeded data, no latency and no random failures. Slow or failing
+164 tests in 23 files, all deterministic: seeded data, no latency and no random failures. Slow or failing
 responses are set up per test.
 
 ```bash
