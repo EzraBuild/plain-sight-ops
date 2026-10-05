@@ -83,7 +83,8 @@ describe('alerts for new critical incidents', () => {
     FakeEventSource.emit({ type: 'incident.created', actor: ALERTING, incident });
 
     expect(await screen.findByText('New critical incident: INC-9001')).toBeInTheDocument();
-    expect(screen.queryByText(/INC-9002|INC-9003/)).not.toBeInTheDocument();
+    // The activity feed lists them too, so look for alerts specifically.
+    expect(screen.queryByText(/^New critical incident: INC-900[23]$/)).not.toBeInTheDocument();
     expect(FakeNotification.shown).toHaveLength(0);
   });
 

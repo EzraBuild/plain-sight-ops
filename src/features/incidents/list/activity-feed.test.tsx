@@ -1,45 +1,14 @@
-import { act, screen, waitFor, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fetchIncident } from '@/api/endpoints';
 import type { IncidentEvent } from '@/api/schemas';
 import { CURRENT_USER } from '@/lib/session';
+import { FakeEventSource } from '@/test/fake-event-source';
 import { renderApp } from '@/test/render-app';
-
-/**
- * Stands in for the browser's EventSource so a test can push events through
- * the real pipeline: useIncidentEvents, the live updates provider, the feed.
- */
-class FakeEventSource {
-  static readonly CLOSED = 2;
-  static current: FakeEventSource | undefined;
-  readyState = 1;
-  onopen: (() => void) | null = null;
-  onerror: (() => void) | null = null;
-  private readonly listeners = new Map<string, ((message: MessageEvent) => void)[]>();
-
-  constructor() {
-    FakeEventSource.current = this;
-    setTimeout(() => this.onopen?.(), 0);
-  }
-
-  addEventListener(type: string, listener: (message: MessageEvent) => void) {
-    this.listeners.set(type, [...(this.listeners.get(type) ?? []), listener]);
-  }
-
-  close() {
-    this.readyState = FakeEventSource.CLOSED;
-  }
-
-  emit(event: IncidentEvent) {
-    for (const listener of this.listeners.get(event.type) ?? []) {
-      listener(new MessageEvent(event.type, { data: JSON.stringify(event) }));
-    }
-  }
-}
 
 const TEAMMATE = { id: 'usr-12', name: 'Maya Chen', email: 'maya@example.com' };
 
-const emit = (event: IncidentEvent) => act(() => FakeEventSource.current?.emit(event));
+const emit = (event: IncidentEvent) => FakeEventSource.emit(event);
 const feed = () => screen.getByRole('list', { name: 'Live activity' });
 const lines = () => within(feed()).getAllByRole('listitem').slice(0, -1);
 
