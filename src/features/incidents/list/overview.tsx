@@ -14,6 +14,7 @@ import { INCIDENT_SEVERITIES, INCIDENT_STATUSES, isActiveStatus, type IncidentSe
 import { cn } from '@/lib/cn';
 import { formatDuration, formatNumber } from '@/lib/format';
 import { useIncidentStats } from '../api/queries';
+import { ActivityFeed } from './activity-feed';
 import { ActivityHeatmap } from './activity-heatmap';
 import { SeverityIcon } from '../components/badges';
 import { SEVERITY_LABELS } from '../labels';
@@ -263,6 +264,11 @@ export function IncidentOverview({ query, onChange }: IncidentOverviewProps) {
               createdTo={query.createdTo}
               onSelect={onChange}
             />
+          </Card>
+        </li>
+        <li className="col-span-2">
+          <Card seed={6}>
+            <ActivityFeed />
           </Card>
         </li>
       </ul>

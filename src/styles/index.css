@@ -94,6 +94,8 @@
   --animate-sheet-in: sheet-in 200ms ease-out;
   --animate-fade-in: fade-in 150ms ease-out;
   --animate-twinkle: twinkle 4s ease-in-out infinite;
+  --animate-feed-in: feed-in 250ms ease-out;
+  --animate-blink: blink 1.1s steps(1, end) infinite;
 
   @keyframes sheet-in {
     from {
@@ -111,6 +113,23 @@
     }
     50% {
       opacity: 1;
+    }
+  }
+
+  @keyframes feed-in {
+    from {
+      opacity: 0;
+      transform: translateY(4px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  @keyframes blink {
+    50% {
+      opacity: 0;
     }
   }
 
