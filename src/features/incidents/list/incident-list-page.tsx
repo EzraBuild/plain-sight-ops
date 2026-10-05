@@ -316,7 +316,7 @@ export function IncidentListPage() {
         )}
 
         {missedUpdates.missed > 0 && (
-          <Notice tone="info">
+          <Notice tone="info" decorated>
             <p>
               {missedUpdates.missed === 1
                 ? "Your team made 1 change that this list doesn't show yet."
