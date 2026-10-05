@@ -29,13 +29,14 @@ Main workflows:
   acknowledging, the average time to acknowledge and to resolve over the last 7 days, and new incidents per
   hour over the last day. The first two cards filter the list, and all of them update as changes happen. A
   heatmap shows new incidents for every hour of the last 7 days; choosing an hour filters the list to it.
+  Next to it, a terminal-style feed logs changes as they happen, yours and your teammates', newest at the bottom.
 - **Find incidents.** Search by ID, title, service or assignee; filter by status, severity and service; sort
   and page through results. The whole view lives in the URL, so it can be shared and the back button works.
 - **Save views.** Four suggested views, plus your own named ones, bring back a set of filters and a sort in
   one click. Saved views are kept in the browser.
 - **Work an incident.** Open it in a side panel over the list, move it through the status workflow, assign
   or reassign it, and add notes. Changes show up immediately and roll back with an explanation if the server
-  rejects them.
+  rejects them. A bar under the status shows how long the incident spent in each status.
 - **Change many at once.** Tick incidents (or press X on one) and change their status or assignee together.
   Every row updates immediately and rolls back on its own if the server rejects it. One toast sums up the
   result, with a Retry button for anything that failed.
@@ -258,6 +259,7 @@ borders instead of shadows, and near-square corners.
   (`src/components/ui/decor.tsx`). The hatch and the dot grid are SVG tiles used as masks over theme colors, so
   they stay crisp and follow light and dark mode. The twinkle is CSS that only animates opacity, about 36 dots
   per card, and stops for reduced motion. All of it is hidden from screen readers and lets clicks through.
+  The notice about changes teammates made has the brackets and hatch too.
 - **Light, dark and system themes.** The toggle in the header follows shadcn/ui's mode toggle. The choice is
   saved in the browser, and System follows the OS setting, including live changes. A tiny same-origin script
   (`public/theme.js`) applies the saved theme before the app loads so dark mode never flashes white.
@@ -448,7 +450,7 @@ an accident.
 npm test
 ```
 
-164 tests in 23 files, all deterministic: seeded data, no latency and no random failures. Slow or failing
+170 tests in 25 files, all deterministic: seeded data, no latency and no random failures. Slow or failing
 responses are set up per test.
 
 ```bash
