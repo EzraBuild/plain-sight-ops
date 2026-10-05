@@ -456,14 +456,14 @@ an accident.
 npm test
 ```
 
-170 tests in 25 files, all deterministic: seeded data, no latency and no random failures. Slow or failing
+185 tests in 28 files, all deterministic: seeded data, no latency and no random failures. Slow or failing
 responses are set up per test.
 
 ```bash
 npm run test:e2e
 ```
 
-28 Playwright tests run against a production build in Google Chrome, with the mock API in its real service
+29 Playwright tests run against a production build in Google Chrome, with the mock API in its real service
 worker. They cover what jsdom can't: the service worker and the live-update stream, reloads and the back
 button, a phone-sized viewport with touch, and axe in both themes. They use the Chrome
 that is already installed, locally and on GitHub's runners, so no browser has to be downloaded.
