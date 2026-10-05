@@ -4,7 +4,7 @@
  */
 import * as Popover from '@radix-ui/react-popover';
 import { useQueryClient } from '@tanstack/react-query';
-import { FlaskConical } from 'lucide-react';
+import { FlaskConical, Siren } from 'lucide-react';
 import { useId, useSyncExternalStore } from 'react';
 import { Button, focusRing } from '@/components/ui/button';
 import { Label, Select } from '@/components/ui/form-controls';
@@ -12,6 +12,7 @@ import { ROLES } from '@/domain/permissions';
 import { ROLE_DESCRIPTIONS, ROLE_LABELS, sessionKeys } from '@/features/session/session';
 import { cn } from '@/lib/cn';
 import { configureMock, getMockSettings, setMockOffline, subscribeToMockSettings } from '@/mocks/settings';
+import { pageCriticalIncident } from '@/mocks/simulator';
 
 const LATENCY_PRESETS = [
   { value: 'none', label: 'None', latency: { min: 0, max: 0 } },
@@ -145,6 +146,11 @@ export function MockControls() {
             />
             No connection (offline)
           </label>
+
+          <Button size="sm" className="w-full justify-center" onClick={() => pageCriticalIncident()}>
+            <Siren className="size-4" aria-hidden />
+            Page a critical incident
+          </Button>
         </Popover.Content>
       </Popover.Portal>
     </Popover.Root>

@@ -44,6 +44,9 @@ Main workflows:
   or text, change the status or assignee of the open one, add a note, apply a view, or switch theme.
   Single-key shortcuts cover the common moves (J and K between incidents, A to acknowledge, R to resolve, M
   to take it, N for a note), and ? lists them all.
+- **Alerts for critical incidents.** Turn on the bell in the header to be alerted about each new critical
+  incident a teammate or the on-call system reports: a system notification when the tab is in the background,
+  a toast when it's open, either one opening the incident. The Mock API panel can page one to try it.
 - **Keep working offline.** If the connection drops, a banner says so and counts the changes waiting. Changes
   still show straight away and are sent in order once the connection is back; closing the tab with changes
   waiting asks first. The Mock API panel can switch the connection off to try it.

@@ -68,6 +68,22 @@ function scheduleNext(): void {
   }, random.int(MIN_INTERVAL_MS, MAX_INTERVAL_MS));
 }
 
+/** For trying out alerts: the on-call system pages a new critical incident right now. */
+export function pageCriticalIncident(): void {
+  const service = random.pick(serviceNames());
+  createIncident(
+    {
+      title: generateTitle(random, service),
+      description: generateDescription(random, service),
+      status: 'triggered',
+      severity: 'critical',
+      service,
+      assigneeId: null,
+    },
+    ALERTING_USER,
+  );
+}
+
 /** Starts the simulator on first use; the returned function releases it. */
 export function retainSimulator(): () => void {
   retainCount += 1;

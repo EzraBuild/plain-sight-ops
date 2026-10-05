@@ -6,6 +6,7 @@ import { LogoMark } from '@/components/logo';
 import { ModeToggle } from '@/components/mode-toggle';
 import { useTheme } from '@/components/theme';
 import { focusRing } from '@/components/ui/button';
+import { CriticalIncidentAlerts, DesktopAlertsToggle } from '@/features/alerts/desktop-alerts';
 import { CommandPalette } from '@/features/command-palette/command-palette';
 import { OfflineBanner } from '@/features/connection/offline-banner';
 import type { LiveStatus } from '@/features/incidents/api/realtime';
@@ -110,6 +111,7 @@ export function AppLayout() {
                     <MockControls />
                   </Suspense>
                 )}
+                <DesktopAlertsToggle />
                 <LiveIndicator />
                 <RoleBadge />
                 <ModeToggle />
@@ -121,6 +123,7 @@ export function AppLayout() {
             <Outlet />
           </main>
           <GlobalShortcuts />
+          <CriticalIncidentAlerts />
           <Toaster position="bottom-right" theme={resolvedTheme} richColors closeButton />
         </div>
       </LiveUpdatesProvider>
