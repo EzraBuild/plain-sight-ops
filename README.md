@@ -4,6 +4,7 @@ An incident management console for operations teams: review incidents quickly, t
 them, and keep working when the network is slow or requests fail.
 
 - Live demo: https://atlasops-two.vercel.app
+- Component docs (Storybook): https://atlasops-two.vercel.app/storybook/
 - Mock API reference: [docs/API.md](docs/API.md)
 
 ![Incident list in the light theme](docs/screenshots/list-light.png)
@@ -95,6 +96,8 @@ Other scripts:
 | `npm run test:e2e` | Build the app and run the Playwright end-to-end tests in Google Chrome |
 | `npm run check:contrast` | Check the UI's color pairs against WCAG AA |
 | `npm run check:size` | Check the production build against its size budget (run after `npm run build`) |
+| `npm run storybook` | Component docs and stories at http://localhost:6006 |
+| `npm run build-storybook` | Build the Storybook into `storybook-static/` |
 
 The mock API runs in a service worker, which browsers only allow on `localhost` or HTTPS. Some private browsing
 modes block service workers; the app then explains this instead of showing a blank page.
@@ -112,6 +115,9 @@ Copy `.env.example` to `.env.local` to override defaults. No secrets are needed.
 The app is a static site on Vercel. `vercel.json` sends every path to `index.html` (so deep links work),
 caches hashed assets for a year, never caches the service worker, and sets a Content Security Policy and other
 security headers.
+
+The same build publishes the Storybook at `/storybook/`. Storybook's pages use inline scripts and frame each
+other, so that path gets its own policy allowing both; the app keeps the strict one.
 
 Vercel is connected to the GitHub repository: every pull request gets its own preview deployment, and every
 merge to `main` deploys to production automatically. Previews require a Vercel login; production is public.
@@ -460,8 +466,12 @@ button, a phone-sized viewport with touch, and axe in both themes. They use the 
 that is already installed, locally and on GitHub's runners, so no browser has to be downloaded.
 
 **CI.** GitHub Actions (`.github/workflows/ci.yml`) runs two jobs on every pull request and every push to
-`main`: lint, typecheck, tests, the contrast check, the build and the size budget; and the end-to-end tests, which upload a
-report when they fail.
+`main`: lint, typecheck, tests, the contrast check, the build, the size budget and a Storybook build; and the
+end-to-end tests, which upload a report when they fail.
+
+**Storybook.** Stories cover the primitives (buttons, feedback, form fields, the card details) and the incident
+pieces (badges, the activity heatmap, time in each status), with a light and dark toggle and auto-generated
+docs pages. The Accessibility panel runs axe on every story, and all of them pass WCAG 2.1 A and AA.
 
 | Level | Covers | Files |
 |---|---|---|
