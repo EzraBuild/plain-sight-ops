@@ -73,6 +73,29 @@ describe('applyIncidentEvent', () => {
     expect(detail()?.notes.filter((n) => n.id === note.id)).toHaveLength(1);
   });
 
+  it('swaps our own optimistic note for the saved one instead of showing both', () => {
+    const me = { id: 'usr-current', name: 'Current User', email: 'current.user@example.com' };
+    const optimistic: IncidentNote = {
+      id: 'optimistic-abc',
+      incidentId: incident.id,
+      author: me,
+      message: 'Rolled back the last deploy.',
+      createdAt: new Date().toISOString(),
+    };
+    queryClient.setQueryData<Incident>(incidentKeys.detail(incident.id), { ...incident, notes: [...incident.notes, optimistic] });
+    const saved: IncidentNote = { ...optimistic, id: 'note-12345' };
+
+    applyIncidentEvent(queryClient, {
+      type: 'incident.note_added',
+      actor: me,
+      incident: { id: incident.id, updatedAt: saved.createdAt },
+      note: saved,
+    });
+
+    const notes = detail()?.notes.filter((n) => n.message === saved.message) ?? [];
+    expect(notes.map((n) => n.id)).toEqual(['note-12345']);
+  });
+
   it('caches newly created incidents for instant opening', () => {
     const created: Incident = { ...incident, id: 'INC-9999', notes: [], activity: [] };
     applyIncidentEvent(queryClient, { type: 'incident.created', actor: TEAMMATE, incident: created });

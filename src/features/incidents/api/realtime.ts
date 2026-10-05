@@ -4,6 +4,7 @@ import { API_BASE_PATH } from '@/api/client';
 import { INCIDENT_EVENT_TYPES, incidentEventSchema, type IncidentEvent } from '@/api/schemas';
 import { useOnline } from '@/lib/online';
 import { hasPendingChanges, updateCachedIncident } from './cache';
+import { isOptimisticNote } from './mutations';
 import { incidentKeys } from './query-keys';
 
 export type LiveStatus = 'connecting' | 'live' | 'reconnecting' | 'offline' | 'unsupported';
@@ -28,11 +29,17 @@ export function applyIncidentEvent(queryClient: QueryClient, event: IncidentEven
 
     case 'incident.note_added': {
       const { note } = event;
-      updateCachedIncident(queryClient, id, (incident) =>
-        incident.notes.some((existing) => existing.id === note.id)
-          ? incident
-          : { ...incident, updatedAt: event.incident.updatedAt, notes: [...incident.notes, note] },
-      );
+      updateCachedIncident(queryClient, id, (incident) => {
+        if (incident.notes.some((existing) => existing.id === note.id)) return incident;
+        // Our own note can arrive here before its POST response does. Swap the
+        // optimistic copy for the saved note instead of showing both for a moment.
+        const pending = incident.notes.findIndex(
+          (existing) =>
+            isOptimisticNote(existing) && existing.author.id === note.author.id && existing.message === note.message,
+        );
+        const notes = pending === -1 ? [...incident.notes, note] : incident.notes.toSpliced(pending, 1, note);
+        return { ...incident, updatedAt: event.incident.updatedAt, notes };
+      });
       break;
     }
   }

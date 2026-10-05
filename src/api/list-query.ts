@@ -32,6 +32,10 @@ export interface IncidentListQuery {
   status: readonly IncidentStatus[];
   severity: readonly IncidentSeverity[];
   service: readonly string[];
+  /** Only incidents created at or after this instant (ISO 8601), or '' for no lower bound. */
+  createdFrom: string;
+  /** Only incidents created before this instant (ISO 8601), or '' for no upper bound. */
+  createdTo: string;
   sort: IncidentSortField;
   order: SortOrder;
   page: number;
@@ -43,6 +47,8 @@ export const DEFAULT_LIST_QUERY: Readonly<IncidentListQuery> = Object.freeze({
   status: [],
   severity: [],
   service: [],
+  createdFrom: '',
+  createdTo: '',
   sort: 'updatedAt',
   order: 'desc',
   page: 1,
@@ -62,12 +68,15 @@ function splitCsv(value: string | null | undefined): string[] {
 // ---------------------------------------------------------------------------
 
 const csv = z.string().transform(splitCsv);
+const instantOrEmpty = z.union([z.iso.datetime(), z.literal('')]);
 
 export const listIncidentsParamsSchema = z.object({
   q: z.string().trim().max(INCIDENT_FIELD_LIMITS.search.max).default(''),
   status: csv.pipe(z.array(z.enum(INCIDENT_STATUSES))).default([]),
   severity: csv.pipe(z.array(z.enum(INCIDENT_SEVERITIES))).default([]),
   service: csv.pipe(z.array(z.string().regex(SERVICE_PATTERN))).default([]),
+  createdFrom: instantOrEmpty.default(''),
+  createdTo: instantOrEmpty.default(''),
   sort: z.enum(INCIDENT_SORT_FIELDS).default('updatedAt'),
   order: z.enum(SORT_ORDERS).default('desc'),
   page: z.coerce.number().int().min(1).default(1),
@@ -88,6 +97,11 @@ function oneOf<T extends string>(raw: string | null, allowed: readonly T[], fall
   return allowed.find((value) => value === raw) ?? fallback;
 }
 
+/** An ISO 8601 instant, or '' when the value is missing or isn't one. */
+function instant(raw: string | null): string {
+  return raw && z.iso.datetime().safeParse(raw).success ? raw : '';
+}
+
 function positiveInt(raw: string | null): number | undefined {
   if (!raw || !/^\d{1,6}$/.test(raw)) return undefined;
   const value = Number(raw);
@@ -103,6 +117,8 @@ export function parseListQuery(params: URLSearchParams): IncidentListQuery {
     status: pickAllowed(params.get('status'), INCIDENT_STATUSES),
     severity: pickAllowed(params.get('severity'), INCIDENT_SEVERITIES),
     service: [...new Set(services)].sort(),
+    createdFrom: instant(params.get('createdFrom')),
+    createdTo: instant(params.get('createdTo')),
     sort: oneOf(params.get('sort'), INCIDENT_SORT_FIELDS, DEFAULT_LIST_QUERY.sort),
     order: oneOf(params.get('order'), SORT_ORDERS, DEFAULT_LIST_QUERY.order),
     page: positiveInt(params.get('page')) ?? DEFAULT_LIST_QUERY.page,
@@ -131,6 +147,8 @@ export function toListSearchParams(
   if (query.status.length) params.set('status', query.status.join(','));
   if (query.severity.length) params.set('severity', query.severity.join(','));
   if (query.service.length) params.set('service', query.service.join(','));
+  if (query.createdFrom) params.set('createdFrom', query.createdFrom);
+  if (query.createdTo) params.set('createdTo', query.createdTo);
   set('sort', query.sort);
   set('order', query.order);
   set('page', query.page);

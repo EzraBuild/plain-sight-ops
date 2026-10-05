@@ -27,7 +27,8 @@ Main workflows:
 
 - **See where things stand.** Cards above the list show open incidents by severity, how many still need
   acknowledging, the average time to acknowledge and to resolve over the last 7 days, and new incidents per
-  hour over the last day. The first two cards filter the list, and all of them update as changes happen.
+  hour over the last day. The first two cards filter the list, and all of them update as changes happen. A
+  heatmap shows new incidents for every hour of the last 7 days; choosing an hour filters the list to it.
 - **Find incidents.** Search by ID, title, service or assignee; filter by status, severity and service; sort
   and page through results. The whole view lives in the URL, so it can be shared and the back button works.
 - **Save views.** Four suggested views, plus your own named ones, bring back a set of filters and a sort in
@@ -92,6 +93,7 @@ Other scripts:
 | `npm run test:watch` | Run tests in watch mode |
 | `npm run test:e2e` | Build the app and run the Playwright end-to-end tests in Google Chrome |
 | `npm run check:contrast` | Check the UI's color pairs against WCAG AA |
+| `npm run check:size` | Check the production build against its size budget (run after `npm run build`) |
 
 The mock API runs in a service worker, which browsers only allow on `localhost` or HTTPS. Some private browsing
 modes block service workers; the app then explains this instead of showing a blank page.
@@ -351,6 +353,12 @@ chunks and React into its own long-cached chunk brought first-load app JavaScrip
 API (167 KB gzipped, mostly MSW and its cookie handling) before the first render. A build against a real
 backend wouldn't include it.
 
+**Size budget.** The bonus features (command palette, overview, roles and the rest) have since grown the app
+entry to about 146 KB gzipped, so first load is now about 221 KB including React, the CSS and the runtime.
+`npm run check:size` gzips every chunk and fails CI if one passes its budget, or if everything `index.html`
+loads passes 255 KB. The budgets sit about 10% above the current sizes, so growth stays a decision rather than
+an accident.
+
 **Intentionally not done:**
 
 - Virtualization (see decision 2).
@@ -450,7 +458,7 @@ button, a phone-sized viewport with touch, and axe in both themes. They use the 
 that is already installed, locally and on GitHub's runners, so no browser has to be downloaded.
 
 **CI.** GitHub Actions (`.github/workflows/ci.yml`) runs two jobs on every pull request and every push to
-`main`: lint, typecheck, tests, the contrast check and the build; and the end-to-end tests, which upload a
+`main`: lint, typecheck, tests, the contrast check, the build and the size budget; and the end-to-end tests, which upload a
 report when they fail.
 
 | Level | Covers | Files |

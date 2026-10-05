@@ -8,6 +8,13 @@ describe('parseListQuery (untrusted URL input)', () => {
     expect(parse('')).toEqual(DEFAULT_LIST_QUERY);
   });
 
+  it('keeps a created range that is a date and time, and drops one that is not', () => {
+    expect(parse('createdFrom=2026-10-03T14:00:00.000Z&createdTo=tomorrow')).toMatchObject({
+      createdFrom: '2026-10-03T14:00:00.000Z',
+      createdTo: '',
+    });
+  });
+
   it('drops unknown filter values and normalizes order and duplicates', () => {
     expect(parse('status=resolved,bogus,triggered,resolved&severity=CRITICAL,low')).toMatchObject({
       status: ['triggered', 'resolved'],
