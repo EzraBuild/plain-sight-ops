@@ -11,6 +11,7 @@ import { formatDateTime, formatRelativeTime } from '@/lib/format';
 import { useIncidentDetail } from '../api/queries';
 import { SeverityBadge, StatusBadge } from '../components/badges';
 import { AssigneeControl } from './assignee-control';
+import { LifecycleBar } from './lifecycle-bar';
 import { NoteForm } from './note-form';
 import { StatusControl } from './status-control';
 import { Timeline } from './timeline';
@@ -231,6 +232,7 @@ function IncidentDetails({
 
         <Section title="Status">
           <StatusControl incident={incident} />
+          <LifecycleBar incident={incident} />
         </Section>
 
         <Section title="Assignee">

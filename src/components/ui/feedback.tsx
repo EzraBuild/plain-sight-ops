@@ -12,7 +12,7 @@ export function Spinner({ className }: { className?: string }) {
 }
 
 /** Small uppercase monospace label, used for section headings. */
-export function Eyebrow({ as: Tag = 'p', className, children }: { as?: 'p' | 'h2' | 'h3'; className?: string; children: ReactNode }) {
+export function Eyebrow({ as: Tag = 'p', className, children }: { as?: 'p' | 'h2' | 'h3' | 'h4'; className?: string; children: ReactNode }) {
   return (
     <Tag className={cn('font-mono text-[11px] font-medium tracking-widest text-muted-foreground uppercase', className)}>
       {children}
