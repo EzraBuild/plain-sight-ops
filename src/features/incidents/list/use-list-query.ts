@@ -32,7 +32,16 @@ export function useListQuery() {
 }
 
 export function hasActiveFilters(query: IncidentListQuery): boolean {
-  return Boolean(query.q || query.status.length || query.severity.length || query.service.length);
+  return Boolean(
+    query.q || query.status.length || query.severity.length || query.service.length || query.createdFrom || query.createdTo,
+  );
 }
 
-export const CLEARED_FILTERS: ListQueryUpdate = { q: '', status: [], severity: [], service: [] };
+export const CLEARED_FILTERS: ListQueryUpdate = {
+  q: '',
+  status: [],
+  severity: [],
+  service: [],
+  createdFrom: '',
+  createdTo: '',
+};

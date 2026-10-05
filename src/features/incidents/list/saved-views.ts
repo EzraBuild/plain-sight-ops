@@ -12,7 +12,10 @@ import { DEFAULT_LIST_QUERY, parseListQuery, toListSearchParams, type IncidentLi
 import { createId } from '@/lib/id';
 
 /** What a view restores. Pagination isn't part of it: a view always opens on page 1 at your page size. */
-export type ViewQuery = Pick<IncidentListQuery, 'q' | 'status' | 'severity' | 'service' | 'sort' | 'order'>;
+export type ViewQuery = Pick<
+  IncidentListQuery,
+  'q' | 'status' | 'severity' | 'service' | 'createdFrom' | 'createdTo' | 'sort' | 'order'
+>;
 
 export interface SavedView {
   id: string;
@@ -24,8 +27,17 @@ const STORAGE_KEY = 'atlasops.saved-views';
 export const VIEW_NAME_MAX_LENGTH = 40;
 export const MAX_SAVED_VIEWS = 20;
 
-export function toViewQuery({ q, status, severity, service, sort, order }: IncidentListQuery | ViewQuery): ViewQuery {
-  return { q, status, severity, service, sort, order };
+export function toViewQuery({
+  q,
+  status,
+  severity,
+  service,
+  createdFrom,
+  createdTo,
+  sort,
+  order,
+}: IncidentListQuery | ViewQuery): ViewQuery {
+  return { q, status, severity, service, createdFrom, createdTo, sort, order };
 }
 
 /** Canonical form, so two views with the same filters compare equal whatever order they were picked in. */

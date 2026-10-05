@@ -145,12 +145,16 @@ export function listIncidents(query: IncidentListQuery): IncidentListResponse {
   const statuses = new Set(query.status);
   const severities = new Set(query.severity);
   const services = new Set(query.service);
+  const createdFrom = query.createdFrom ? Date.parse(query.createdFrom) : -Infinity;
+  const createdTo = query.createdTo ? Date.parse(query.createdTo) : Infinity;
   const direction = query.order === 'asc' ? 1 : -1;
 
   const matches = [...db().incidents.values()].filter((incident) => {
     if (statuses.size && !statuses.has(incident.status)) return false;
     if (severities.size && !severities.has(incident.severity)) return false;
     if (services.size && !services.has(incident.service)) return false;
+    const created = Date.parse(incident.createdAt);
+    if (created < createdFrom || created >= createdTo) return false;
     if (!terms.length) return true;
     const haystack = fold(`${incident.id} ${incident.title} ${incident.service} ${incident.assignee?.name ?? ''}`);
     return terms.every((term) => haystack.includes(term));
@@ -177,6 +181,8 @@ export function listIncidents(query: IncidentListQuery): IncidentListResponse {
 
 const HOUR_MS = 60 * 60 * 1000;
 const RESPONSE_WINDOW_MS = 7 * 24 * HOUR_MS;
+/** Hourly counts cover the last 7 days, the current hour included. */
+const HOURS_COUNTED = 7 * 24;
 
 const mean = (values: number[]) => (values.length ? values.reduce((sum, value) => sum + value, 0) / values.length : null);
 
@@ -196,11 +202,13 @@ export function getIncidentStats(): IncidentStats {
   const recent = incidents.filter((incident) => now - Date.parse(incident.createdAt) <= RESPONSE_WINDOW_MS);
   const defined = (values: (number | undefined)[]) => values.filter((value) => value !== undefined);
 
-  const createdPerHour = Array.from({ length: 24 }, () => 0);
+  // Buckets start on whole hours, so the client can place them on its own clock.
+  const windowStart = Math.floor(now / HOUR_MS) * HOUR_MS - (HOURS_COUNTED - 1) * HOUR_MS;
+  const counts = Array.from({ length: HOURS_COUNTED }, () => 0);
   for (const incident of incidents) {
-    const hoursAgo = Math.floor((now - Date.parse(incident.createdAt)) / HOUR_MS);
-    const slot = 23 - hoursAgo;
-    if (hoursAgo >= 0 && hoursAgo < 24) createdPerHour[slot] = (createdPerHour[slot] ?? 0) + 1;
+    const created = Date.parse(incident.createdAt);
+    const slot = Math.floor((created - windowStart) / HOUR_MS);
+    if (created <= now && slot >= 0 && slot < HOURS_COUNTED) counts[slot] = (counts[slot] ?? 0) + 1;
   }
 
   return {
@@ -213,7 +221,7 @@ export function getIncidentStats(): IncidentStats {
     byStatus: countBy(INCIDENT_STATUSES, incidents, (incident) => incident.status),
     meanTimeToAcknowledgeMs: mean(defined(recent.map((incident) => timeTo(incident, (from) => from === 'triggered')))),
     meanTimeToResolveMs: mean(defined(recent.map((incident) => timeTo(incident, (_from, to) => to === 'resolved')))),
-    createdPerHour,
+    createdPerHour: { start: new Date(windowStart).toISOString(), counts },
   };
 }
 

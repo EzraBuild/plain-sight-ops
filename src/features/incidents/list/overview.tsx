@@ -14,6 +14,7 @@ import { INCIDENT_SEVERITIES, INCIDENT_STATUSES, isActiveStatus, type IncidentSe
 import { cn } from '@/lib/cn';
 import { formatDuration, formatNumber } from '@/lib/format';
 import { useIncidentStats } from '../api/queries';
+import { ActivityHeatmap } from './activity-heatmap';
 import { SeverityIcon } from '../components/badges';
 import { SEVERITY_LABELS } from '../labels';
 import type { ListQueryUpdate } from './use-list-query';
@@ -120,10 +121,9 @@ function SeverityBreakdown({ counts, total }: { counts: Record<IncidentSeverity,
 }
 
 /** One bar per hour, oldest first. The chart is described in words for screen readers. */
-function HourlyChart({ counts, generatedAt }: { counts: number[]; generatedAt: string }) {
+function HourlyChart({ counts, firstHour }: { counts: number[]; firstHour: number }) {
   const busiest = Math.max(...counts);
-  const busiestIndex = counts.indexOf(busiest);
-  const busiestHour = hourFormat.format(new Date(Date.parse(generatedAt) - (counts.length - 1 - busiestIndex) * HOUR_MS));
+  const busiestHour = hourFormat.format(new Date(firstHour + counts.indexOf(busiest) * HOUR_MS));
   const label = busiest
     ? `New incidents per hour over the last 24 hours. The busiest hour, from ${busiestHour}, had ${busiest}.`
     : 'No new incidents in the last 24 hours.';
@@ -205,7 +205,11 @@ export function IncidentOverview({ query, onChange }: IncidentOverviewProps) {
   const { data } = stats;
   const showingOpen = sameStatuses(query.status, OPEN_STATUSES);
   const showingTriggered = sameStatuses(query.status, ['triggered']);
-  const newToday = data.createdPerHour.reduce((sum, count) => sum + count, 0);
+  const { start, counts } = data.createdPerHour;
+  // The overview's 24-hour card uses the last day of the 7-day hourly counts.
+  const lastDay = counts.slice(-24);
+  const lastDayStart = Date.parse(start) + (counts.length - lastDay.length) * HOUR_MS;
+  const newToday = lastDay.reduce((sum, count) => sum + count, 0);
 
   return (
     <section aria-labelledby={headingId}>
@@ -245,7 +249,20 @@ export function IncidentOverview({ query, onChange }: IncidentOverviewProps) {
           <Card seed={4}>
             <Eyebrow as="h3">New, last 24 hours</Eyebrow>
             <p className="mt-2 text-2xl font-medium tracking-tight text-foreground tabular-nums">{formatNumber(newToday)}</p>
-            <HourlyChart counts={data.createdPerHour} generatedAt={data.generatedAt} />
+            <HourlyChart counts={lastDay} firstHour={lastDayStart} />
+          </Card>
+        </li>
+        <li className="col-span-2">
+          <Card seed={5}>
+            <Eyebrow as="h3" className="mb-3">
+              New incidents, last 7 days
+            </Eyebrow>
+            <ActivityHeatmap
+              hourly={data.createdPerHour}
+              createdFrom={query.createdFrom}
+              createdTo={query.createdTo}
+              onSelect={onChange}
+            />
           </Card>
         </li>
       </ul>

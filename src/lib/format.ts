@@ -46,3 +46,28 @@ export function formatDuration(ms: number): string {
   const days = Math.floor(hours / 24);
   return hours % 24 ? `${days} d ${hours % 24} h` : `${days} d`;
 }
+
+const dayAndTimeFormat = new Intl.DateTimeFormat(undefined, {
+  weekday: 'short',
+  month: 'short',
+  day: 'numeric',
+  hour: 'numeric',
+  minute: '2-digit',
+});
+const timeFormat = new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' });
+
+const sameLocalDay = (a: Date, b: Date) => a.toDateString() === b.toDateString();
+
+/** "Fri, Oct 3, 2:00 PM to 3:00 PM", "from Fri, Oct 3, 2:00 PM", "before ...". Either end may be ''. */
+export function formatTimeRange(fromIso: string, toIso: string): string {
+  const from = fromIso ? new Date(fromIso) : undefined;
+  const to = toIso ? new Date(toIso) : undefined;
+  if (from && to) {
+    // An hour that ends at midnight still reads as one day.
+    const lastMoment = new Date(to.getTime() - 1);
+    return `${dayAndTimeFormat.format(from)} to ${sameLocalDay(from, lastMoment) ? timeFormat.format(to) : dayAndTimeFormat.format(to)}`;
+  }
+  if (from) return `from ${dayAndTimeFormat.format(from)}`;
+  if (to) return `before ${dayAndTimeFormat.format(to)}`;
+  return 'any time';
+}
