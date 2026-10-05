@@ -47,6 +47,10 @@ jobs:
       - name: Bundle size
         run: npm run check:size
 
+      # Catches a story that no longer compiles against the components it shows.
+      - name: Storybook
+        run: npm run build-storybook -- --quiet
+
   e2e:
     name: End-to-end tests
     runs-on: ubuntu-latest
