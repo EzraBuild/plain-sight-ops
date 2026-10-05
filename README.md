@@ -29,6 +29,7 @@ Main workflows:
   acknowledging, the average time to acknowledge and to resolve over the last 7 days, and new incidents per
   hour over the last day. The first two cards filter the list, and all of them update as changes happen. A
   heatmap shows new incidents for every hour of the last 7 days; choosing an hour filters the list to it.
+  Next to it, a terminal-style feed logs changes as they happen, yours and your teammates', newest at the bottom.
 - **Find incidents.** Search by ID, title, service or assignee; filter by status, severity and service; sort
   and page through results. The whole view lives in the URL, so it can be shared and the back button works.
 - **Save views.** Four suggested views, plus your own named ones, bring back a set of filters and a sort in
