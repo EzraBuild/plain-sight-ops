@@ -3,8 +3,8 @@
 An incident management console for operations teams: review incidents quickly, triage them, track who owns
 them, and keep working when the network is slow or requests fail.
 
-- Live demo: https://justsee.me
-- Component docs (Storybook): https://justsee.me/storybook/
+- Live demo: https://ops.justsee.me
+- Component docs (Storybook): https://ops.justsee.me/storybook/
 - Mock API reference: [docs/API.md](docs/API.md)
 
 ![Incident list in the light theme](docs/screenshots/list-light.png)
