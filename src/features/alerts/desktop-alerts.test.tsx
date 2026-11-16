@@ -24,7 +24,7 @@ class FakeNotification {
   }
 }
 
-const ALERTING = { id: 'usr-alerting', name: 'AtlasOps Alerting', email: 'alerts@example.com' };
+const ALERTING = { id: 'usr-alerting', name: 'Plain Sight Ops Alerting', email: 'alerts@example.com' };
 let visibility: DocumentVisibilityState = 'visible';
 
 beforeEach(() => {

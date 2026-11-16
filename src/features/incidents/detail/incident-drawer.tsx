@@ -205,7 +205,7 @@ function IncidentDetails({
   const permissions = usePermissions();
   return (
     <>
-      <title>{`${incident.id}: ${incident.title} | AtlasOps`}</title>
+      <title>{`${incident.id}: ${incident.title} | Plain Sight Ops`}</title>
       <header className="flex items-start gap-3 border-b px-6 py-4">
         <div className="min-w-0 flex-1">
           <Eyebrow>{incident.id}</Eyebrow>

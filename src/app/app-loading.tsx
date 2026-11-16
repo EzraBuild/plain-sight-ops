@@ -5,7 +5,7 @@ export function AppLoading() {
   return (
     <div role="status" className="flex min-h-dvh items-center justify-center gap-2 text-sm text-muted-foreground">
       <Spinner />
-      Loading AtlasOps
+      Loading Plain Sight Ops
     </div>
   );
 }

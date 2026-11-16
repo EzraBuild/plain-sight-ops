@@ -10,7 +10,7 @@ export { CURRENT_USER } from '@/lib/session';
 /** Actor for alert-created incidents; not assignable. */
 export const ALERTING_USER: UserSummary = {
   id: 'usr-system',
-  name: 'AtlasOps Alerting',
+  name: 'Plain Sight Ops Alerting',
   email: 'alerts@example.com',
 };
 

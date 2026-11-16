@@ -8,7 +8,7 @@ import { ROLES } from '@/domain/permissions';
 import { createRealtimeHandlers, handlers } from './handlers';
 import { configureMock, REALISTIC_SETTINGS, subscribeToMockSettings, type MockSettings } from './settings';
 
-const STORAGE_KEY = 'atlasops.mock-settings';
+const STORAGE_KEY = 'plainsightops.mock-settings';
 
 const probability = z.number().min(0).max(1);
 const persistedSettingsSchema = z

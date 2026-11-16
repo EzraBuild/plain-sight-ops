@@ -6,7 +6,7 @@
  */
 import { useEffect, useEffectEvent, useSyncExternalStore, type RefObject } from 'react';
 
-const PREFERENCE_KEY = 'atlasops.single-key-shortcuts';
+const PREFERENCE_KEY = 'plainsightops.single-key-shortcuts';
 
 /** "Cmd" on Apple devices, "Ctrl" elsewhere, for showing modifier shortcuts. */
 export function modifierKeyLabel(): string {

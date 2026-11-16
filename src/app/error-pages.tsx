@@ -36,7 +36,7 @@ export function RouteError() {
 
   return (
     <>
-      <title>Something went wrong | AtlasOps</title>
+      <title>Something went wrong | Plain Sight Ops</title>
       <EmptyState
         role="alert"
         tone="error"
@@ -55,7 +55,7 @@ export function RouteError() {
 export function NotFoundPage() {
   return (
     <>
-      <title>Page not found | AtlasOps</title>
+      <title>Page not found | Plain Sight Ops</title>
       <EmptyState
         icon={MapPinOff}
         title="Page not found"

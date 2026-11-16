@@ -13,18 +13,18 @@ describe('theme toggle', () => {
     await user.click(await screen.findByRole('menuitemradio', { name: 'Dark' }));
 
     await waitFor(() => expect(html()).toHaveClass('dark'));
-    expect(localStorage.getItem('atlasops.theme')).toBe('dark');
+    expect(localStorage.getItem('plainsightops.theme')).toBe('dark');
 
     await user.click(toggle);
     expect(await screen.findByRole('menuitemradio', { name: 'Dark' })).toHaveAttribute('aria-checked', 'true');
     await user.click(screen.getByRole('menuitemradio', { name: 'Light' }));
 
     await waitFor(() => expect(html()).not.toHaveClass('dark'));
-    expect(localStorage.getItem('atlasops.theme')).toBe('light');
+    expect(localStorage.getItem('plainsightops.theme')).toBe('light');
   });
 
   it('starts from the saved theme', async () => {
-    localStorage.setItem('atlasops.theme', 'dark');
+    localStorage.setItem('plainsightops.theme', 'dark');
     renderApp();
 
     await screen.findByRole('button', { name: 'Toggle theme' });

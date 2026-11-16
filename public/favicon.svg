@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
-  <!-- The AtlasOps mark, matching the logo in the app header. -->
+  <!-- The Plain Sight Ops mark, matching the logo in the app header. -->
   <rect width="32" height="32" rx="4" fill="#0a0a0a" />
   <g transform="translate(4 4)" fill="#fafafa">
     <path d="M10.4 3h3.2l7.9 18h-3.6L12 6.6 6.1 21H2.5L10.4 3Z" />

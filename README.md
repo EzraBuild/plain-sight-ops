@@ -1,10 +1,10 @@
-# AtlasOps
+# Plain Sight Ops
 
 An incident management console for operations teams: review incidents quickly, triage them, track who owns
 them, and keep working when the network is slow or requests fail.
 
-- Live demo: https://atlasops-two.vercel.app
-- Component docs (Storybook): https://atlasops-two.vercel.app/storybook/
+- Live demo: https://justsee.me
+- Component docs (Storybook): https://justsee.me/storybook/
 - Mock API reference: [docs/API.md](docs/API.md)
 
 ![Incident list in the light theme](docs/screenshots/list-light.png)
@@ -20,7 +20,7 @@ them, and keep working when the network is slow or requests fail.
 
 ## 1. Overview
 
-AtlasOps is a single-page React app. There is no backend: a mock API built with
+Plain Sight Ops is a single-page React app. There is no backend: a mock API built with
 [Mock Service Worker](https://mswjs.io) runs inside the browser, seeded with 1,200 incidents, with realistic
 latency, occasional failures and simulated teammates making changes in real time.
 
