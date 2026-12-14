@@ -194,7 +194,7 @@ deterministic.
 | `conflictRate`: chance that a versioned write hits a concurrent edit (`409`) | 3% | 0 |
 | `simulateActivity` | on | off |
 
-Browser settings are saved in `localStorage` under `atlasops.mock-settings`.
+Browser settings are saved in `localStorage` under `plainsightops.mock-settings`.
 
 Per-request headers:
 

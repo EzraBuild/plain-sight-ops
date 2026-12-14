@@ -6,7 +6,7 @@ export type Theme = (typeof THEMES)[number];
 export type ResolvedTheme = Exclude<Theme, 'system'>;
 
 /** Also read by public/theme.js, which applies the theme before the app loads. */
-const STORAGE_KEY = 'atlasops.theme';
+const STORAGE_KEY = 'plainsightops.theme';
 
 function readStoredTheme(): Theme {
   try {

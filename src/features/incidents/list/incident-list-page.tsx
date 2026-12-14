@@ -228,7 +228,7 @@ export function IncidentListPage() {
 
   return (
     <>
-      {!activeId && <title>Incidents | AtlasOps</title>}
+      {!activeId && <title>Incidents | Plain Sight Ops</title>}
       <div className={cn('space-y-4', showBulkBar && 'pb-20')}>
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>

@@ -36,8 +36,8 @@ export const test = base.extend<Options>({
         // Once per tab, so a test can change settings in the app and then reload.
         if (sessionStorage.getItem('e2e.ready')) return;
         sessionStorage.setItem('e2e.ready', 'true');
-        localStorage.setItem('atlasops.mock-settings', JSON.stringify(settings));
-        localStorage.setItem('atlasops.theme', themeName);
+        localStorage.setItem('plainsightops.mock-settings', JSON.stringify(settings));
+        localStorage.setItem('plainsightops.theme', themeName);
       },
       [{ ...QUIET_MOCK, ...mock }, theme] as const,
     );

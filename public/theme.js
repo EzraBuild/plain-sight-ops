@@ -4,7 +4,7 @@
 // sync with src/components/theme.tsx.
 (function () {
   try {
-    var theme = localStorage.getItem('atlasops.theme');
+    var theme = localStorage.getItem('plainsightops.theme');
     var system = theme !== 'light' && theme !== 'dark';
     var dark = theme === 'dark' || (system && window.matchMedia('(prefers-color-scheme: dark)').matches);
     if (dark) document.documentElement.classList.add('dark');

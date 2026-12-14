@@ -23,7 +23,7 @@ export interface SavedView {
   query: ViewQuery;
 }
 
-const STORAGE_KEY = 'atlasops.saved-views';
+const STORAGE_KEY = 'plainsightops.saved-views';
 export const VIEW_NAME_MAX_LENGTH = 40;
 export const MAX_SAVED_VIEWS = 20;
 

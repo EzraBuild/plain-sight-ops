@@ -13,7 +13,7 @@ import { IconButton } from '@/components/ui/button';
 import { CURRENT_USER } from '@/lib/session';
 import { useLiveUpdates } from '@/features/incidents/live-updates';
 
-const PREFERENCE_KEY = 'atlasops.desktop-alerts';
+const PREFERENCE_KEY = 'plainsightops.desktop-alerts';
 
 const supported = () => typeof window !== 'undefined' && 'Notification' in window;
 

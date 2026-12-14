@@ -88,7 +88,7 @@ export function AppLayout() {
               >
                 <LogoMark className="size-5" />
                 {/* Just the mark on phones, where the header is short of room. */}
-                <span className="sr-only sm:not-sr-only">AtlasOps</span>
+                <span className="sr-only sm:not-sr-only">Plain Sight Ops</span>
               </Link>
               <nav aria-label="Main">
                 <NavLink

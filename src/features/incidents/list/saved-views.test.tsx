@@ -5,7 +5,7 @@ import { expectNoAxeViolations } from '@/test/axe';
 import { renderApp } from '@/test/render-app';
 import { MAX_SAVED_VIEWS, saveView, toViewQuery } from './saved-views';
 
-const STORAGE_KEY = 'atlasops.saved-views';
+const STORAGE_KEY = 'plainsightops.saved-views';
 const query = (overrides: Partial<typeof DEFAULT_LIST_QUERY> = {}) => toViewQuery({ ...DEFAULT_LIST_QUERY, ...overrides });
 
 async function openViews(user: ReturnType<typeof renderApp>['user']) {

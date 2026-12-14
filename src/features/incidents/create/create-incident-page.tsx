@@ -128,7 +128,7 @@ export function CreateIncidentPage() {
   if (permissions.role && !permissions.canCreate) {
     return (
       <div className="mx-auto max-w-2xl">
-        <title>New incident | AtlasOps</title>
+        <title>New incident | Plain Sight Ops</title>
         {backLink}
         <h1 className="mt-3 text-2xl font-medium tracking-tight text-foreground">New incident</h1>
         <div className="mt-6 rounded-lg border bg-card">
@@ -142,7 +142,7 @@ export function CreateIncidentPage() {
 
   return (
     <div className="mx-auto max-w-2xl">
-      <title>New incident | AtlasOps</title>
+      <title>New incident | Plain Sight Ops</title>
       {backLink}
       <h1 className="mt-3 text-2xl font-medium tracking-tight text-foreground">New incident</h1>
       <p className="mt-1 text-sm text-muted-foreground">All fields are required unless marked optional.</p>
